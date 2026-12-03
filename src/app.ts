@@ -40,6 +40,7 @@ const loadScalarReference = () => {
       defaultRequestBodyView: "form",
       showOperationId: false,
       showBadgesInSidebar: false,
+      favicon: "/logoo.png",
       pageTitle: "InternStack API Reference",
     }) as RequestHandler,
   );
