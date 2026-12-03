@@ -237,7 +237,8 @@ button[aria-controls*="sidebar" i]:hover {
   background: var(--scalar-background-2);
 }
 
-html[data-internstack-sidebar-closed] .sidebar {
+html[data-internstack-sidebar-closed] .sidebar,
+html[data-internstack-sidebar-closed] [data-internstack-sidebar-container] {
   display: none !important;
 }
 
@@ -246,8 +247,54 @@ html[data-internstack-sidebar-closed] .sidebar {
   line-height: 1.4;
 }
 
+.scalar-sidebar-items button,
+.scalar-sidebar-items a {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.scalar-sidebar-items button:hover,
+.scalar-sidebar-items a:hover {
+  color: var(--scalar-color-1) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-decoration: underline;
+  text-decoration-color: var(--scalar-color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+.scalar-sidebar-items [aria-current="page"],
+.scalar-sidebar-items [aria-selected="true"] {
+  color: var(--scalar-color-accent) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-decoration: underline;
+  text-decoration-color: var(--scalar-color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
 .scalar-sidebar-search {
   border-radius: 8px;
+}
+
+/* Keep the shortcut label consistent with the product's command-menu language. */
+.scalar-sidebar-search-shortcut {
+  min-width: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+}
+
+.scalar-sidebar-search-shortcut::after {
+  content: "⌘ K";
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 
 pre,

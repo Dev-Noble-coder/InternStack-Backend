@@ -2,11 +2,14 @@
 export const scalarSidebarScript = String.raw`
 (() => {
   const rootAttribute = "data-internstack-sidebar-closed";
-  const buttonAttribute = "data-internstack-sidebar-toggle";
 
   const install = () => {
-    const sidebar = document.querySelector(".sidebar");
+    const sidebar = document.querySelector(".sidebar, .scalar-sidebar")
+      ?? [...document.querySelectorAll("[class*='sidebar']")].find((element) =>
+        element.querySelector(".scalar-sidebar-items, [class*='sidebar-items']"),
+      );
     if (!sidebar || document.querySelector("[data-internstack-sidebar-toggle]")) return Boolean(sidebar);
+    sidebar.setAttribute("data-internstack-sidebar-container", "");
 
     const button = document.createElement("button");
     button.type = "button";
