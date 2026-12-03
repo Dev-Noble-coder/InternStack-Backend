@@ -27,13 +27,19 @@ import { createAdminRouter } from "./routes/adminRoutes";
 import { createInvitationRouter } from "./routes/invitationRoutes";
 import { createSubmissionRouter } from "./routes/submissionRoutes";
 import { openApiDocument } from "./docs/openapi";
+import { scalarCustomCss } from "./docs/scalarTheme";
 
 let scalarReference: Promise<RequestHandler> | undefined;
 const loadScalarReference = () => {
   scalarReference ??= import("@scalar/express-api-reference").then(({ apiReference }) =>
     apiReference({
       content: openApiDocument,
-      theme: "purple",
+      theme: "default",
+      layout: "modern",
+      customCss: scalarCustomCss,
+      defaultRequestBodyView: "form",
+      showOperationId: false,
+      showBadgesInSidebar: false,
       pageTitle: "InternStack API Reference",
     }) as RequestHandler,
   );
