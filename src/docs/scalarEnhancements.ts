@@ -4,10 +4,8 @@ export const scalarSidebarScript = String.raw`
   const rootAttribute = "data-internstack-sidebar-closed";
 
   const install = () => {
-    const sidebar = document.querySelector(".references-sidebar, .t-doc__sidebar")
-      ?? [...document.querySelectorAll("[class*='sidebar']")].find((element) =>
-        element.querySelector(".scalar-sidebar-items, [class*='sidebar-items']"),
-      );
+    const sidebar = document.querySelector(".t-doc__sidebar")
+      ?? document.querySelector(".scalar-sidebar-items")?.closest("aside, nav");
     if (sidebar) sidebar.setAttribute("data-internstack-sidebar-container", "");
     if (document.querySelector("[data-internstack-sidebar-toggle]")) return Boolean(sidebar);
 
