@@ -423,6 +423,24 @@ html[data-internstack-sidebar-closed] .t-doc__sidebar {
   background: var(--internstack-code-surface) !important;
 }
 
+.light-mode .scalar-app .operation-example-card,
+.light-mode .scalar-app .scalar-code-block,
+.light-mode .scalar-app .scalar-card {
+  --scalar-card-surface: var(--internstack-code-surface);
+  --scalar-card-surface-raised: #ffffff;
+  background: var(--internstack-code-surface) !important;
+  color: var(--scalar-color-1) !important;
+}
+
+.dark-mode .scalar-app .operation-example-card,
+.dark-mode .scalar-app .scalar-code-block,
+.dark-mode .scalar-app .scalar-card {
+  --scalar-card-surface: var(--internstack-code-surface);
+  --scalar-card-surface-raised: #2c2c2e;
+  background: var(--internstack-code-surface) !important;
+  color: var(--scalar-color-1) !important;
+}
+
 .scalar-code-block {
   border: 1px solid var(--scalar-border-color);
   border-radius: 14px !important;
@@ -432,7 +450,9 @@ html[data-internstack-sidebar-closed] .t-doc__sidebar {
 .scalar-code-block button,
 .scalar-code-copy,
 .scalar-card-header button,
-.scalar-card-footer button {
+.scalar-card-footer button,
+.operation-example-card button,
+button[class*="copy"] {
   color: var(--internstack-code-muted) !important;
   background: transparent !important;
   border-color: var(--scalar-border-color) !important;
@@ -443,7 +463,9 @@ html[data-internstack-sidebar-closed] .t-doc__sidebar {
 .scalar-code-block button:hover,
 .scalar-code-copy:hover,
 .scalar-card-header button:hover,
-.scalar-card-footer button:hover {
+.scalar-card-footer button:hover,
+.operation-example-card button:hover,
+button[class*="copy"]:hover {
   color: var(--scalar-color-1) !important;
   background: var(--scalar-background-2) !important;
 }
