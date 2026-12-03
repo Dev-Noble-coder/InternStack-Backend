@@ -18,6 +18,9 @@ export const scalarCustomCss = `
   --internstack-scroll-track: rgba(0, 0, 0, 0.035);
   --internstack-scroll-thumb: rgba(0, 0, 0, 0.28);
   --internstack-scroll-thumb-hover: rgba(0, 113, 227, 0.62);
+  --internstack-code-surface: #f5f5f7;
+  --internstack-code-ink: #1d1d1f;
+  --internstack-code-muted: #6e6e73;
 }
 
 .dark-mode {
@@ -33,6 +36,31 @@ export const scalarCustomCss = `
   --internstack-scroll-track: rgba(255, 255, 255, 0.035);
   --internstack-scroll-thumb: rgba(255, 255, 255, 0.32);
   --internstack-scroll-thumb-hover: rgba(41, 151, 255, 0.78);
+  --internstack-code-surface: #1d1d1f;
+  --internstack-code-ink: #f5f5f7;
+  --internstack-code-muted: #a1a1a6;
+}
+
+.light-mode {
+  --scalar-code-keyword: #7c3aed;
+  --scalar-code-string: #0071a8;
+  --scalar-code-number: #b45309;
+  --scalar-code-function: #9a3412;
+  --scalar-code-builtin: #0071a8;
+  --scalar-code-property: #047857;
+  --scalar-code-comment: #6e6e73;
+  --scalar-code-punctuation: #6e6e73;
+}
+
+.dark-mode {
+  --scalar-code-keyword: #c4a7ff;
+  --scalar-code-string: #5ac8fa;
+  --scalar-code-number: #ffb340;
+  --scalar-code-function: #ff9f0a;
+  --scalar-code-builtin: #5ac8fa;
+  --scalar-code-property: #30d158;
+  --scalar-code-comment: #a1a1a6;
+  --scalar-code-punctuation: #a1a1a6;
 }
 
 /* Theme-aware scrollbars: preserve the page surface instead of exposing the
@@ -384,6 +412,50 @@ html[data-internstack-sidebar-closed] .t-doc__sidebar {
 .operation-action--send:disabled,
 .operation-action--receive:disabled {
   opacity: 0.58;
+}
+
+/* Code examples and their utility controls use the same surface in both
+   color modes; Scalar's syntax variables above keep tokens readable. */
+.scalar-code-block,
+.scalar-code-block-pre,
+.scalar-code-block .scalar-code-copy-backdrop {
+  color: var(--internstack-code-ink) !important;
+  background: var(--internstack-code-surface) !important;
+}
+
+.scalar-code-block {
+  border: 1px solid var(--scalar-border-color);
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+.scalar-code-block button,
+.scalar-code-copy,
+.scalar-card-header button,
+.scalar-card-footer button {
+  color: var(--internstack-code-muted) !important;
+  background: transparent !important;
+  border-color: var(--scalar-border-color) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+.scalar-code-block button:hover,
+.scalar-code-copy:hover,
+.scalar-card-header button:hover,
+.scalar-card-footer button:hover {
+  color: var(--scalar-color-1) !important;
+  background: var(--scalar-background-2) !important;
+}
+
+.scalar-code-block .scalar-code-copy-backdrop {
+  opacity: 0.92;
+}
+
+.scalar-app .operation-example-card,
+.scalar-app .endpoints-card,
+.scalar-app .scalar-card {
+  border-color: var(--scalar-border-color);
 }
 
 pre,
