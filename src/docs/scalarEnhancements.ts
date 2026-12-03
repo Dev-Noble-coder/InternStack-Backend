@@ -8,8 +8,8 @@ export const scalarSidebarScript = String.raw`
       ?? [...document.querySelectorAll("[class*='sidebar']")].find((element) =>
         element.querySelector(".scalar-sidebar-items, [class*='sidebar-items']"),
       );
-    if (!sidebar || document.querySelector("[data-internstack-sidebar-toggle]")) return Boolean(sidebar);
-    sidebar.setAttribute("data-internstack-sidebar-container", "");
+    if (sidebar) sidebar.setAttribute("data-internstack-sidebar-container", "");
+    if (document.querySelector("[data-internstack-sidebar-toggle]")) return Boolean(sidebar);
 
     const button = document.createElement("button");
     button.type = "button";
@@ -26,11 +26,9 @@ export const scalarSidebarScript = String.raw`
     return true;
   };
 
-  const observer = new MutationObserver(() => {
-    if (install()) observer.disconnect();
-  });
+  const observer = new MutationObserver(() => install());
   observer.observe(document.documentElement, { childList: true, subtree: true });
   install();
-  window.setTimeout(() => observer.disconnect(), 10000);
+  window.setTimeout(() => observer.disconnect(), 30000);
 })();
 `;

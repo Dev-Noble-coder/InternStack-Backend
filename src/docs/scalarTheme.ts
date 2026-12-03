@@ -291,10 +291,38 @@ html[data-internstack-sidebar-closed] [data-internstack-sidebar-container] {
 }
 
 .scalar-sidebar-search-shortcut::after {
+  display: inline-block;
   content: "⌘ K";
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.01em;
+}
+
+.scalar-sidebar-search-shortcut * {
+  display: none !important;
+}
+
+.operation-action--send,
+.operation-action--send:disabled {
+  color: var(--scalar-color-blue) !important;
+  background: color-mix(in srgb, var(--scalar-color-blue) 10%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--scalar-color-blue) 35%, transparent) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+.operation-action--receive,
+.operation-action--receive:disabled {
+  color: var(--scalar-color-green) !important;
+  background: color-mix(in srgb, var(--scalar-color-green) 10%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--scalar-color-green) 35%, transparent) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+.operation-action--send:disabled,
+.operation-action--receive:disabled {
+  opacity: 0.58;
 }
 
 pre,
