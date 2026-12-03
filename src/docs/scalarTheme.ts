@@ -237,9 +237,18 @@ button[aria-controls*="sidebar" i]:hover {
   background: var(--scalar-background-2);
 }
 
-html[data-internstack-sidebar-closed] .sidebar,
+html[data-internstack-sidebar-closed] .references-sidebar,
+html[data-internstack-sidebar-closed] .t-doc__sidebar,
 html[data-internstack-sidebar-closed] [data-internstack-sidebar-container] {
   display: none !important;
+}
+
+html[data-internstack-sidebar-closed] .references-layout {
+  grid-template-columns: 0 minmax(0, 1fr) !important;
+}
+
+html[data-internstack-sidebar-closed] .references-rendered {
+  grid-column: 1 / -1;
 }
 
 .scalar-sidebar-button {

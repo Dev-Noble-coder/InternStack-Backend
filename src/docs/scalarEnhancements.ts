@@ -4,7 +4,7 @@ export const scalarSidebarScript = String.raw`
   const rootAttribute = "data-internstack-sidebar-closed";
 
   const install = () => {
-    const sidebar = document.querySelector(".sidebar, .scalar-sidebar")
+    const sidebar = document.querySelector(".references-sidebar, .t-doc__sidebar")
       ?? [...document.querySelectorAll("[class*='sidebar']")].find((element) =>
         element.querySelector(".scalar-sidebar-items, [class*='sidebar-items']"),
       );
