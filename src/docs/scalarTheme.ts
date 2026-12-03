@@ -118,12 +118,19 @@ nav [role="button"],
 aside a:hover,
 nav a:hover,
 aside [role="button"]:hover,
-nav [role="button"]:hover,
+nav [role="button"]:hover {
+  color: var(--scalar-color-1);
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--scalar-color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
 [role="dialog"] [role="option"]:hover,
 [role="dialog"] button:hover {
   color: var(--scalar-color-1);
-  background: color-mix(in srgb, var(--scalar-color-accent) 9%, transparent);
-  box-shadow: inset 2px 0 var(--scalar-color-accent);
+  background: var(--scalar-background-2);
 }
 
 aside a:focus-visible,
@@ -145,13 +152,21 @@ nav [role="button"]:focus-visible,
 
 .scalar-sidebar-button:hover {
   color: var(--scalar-color-1);
-  background: var(--scalar-background-2);
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--scalar-color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 
 .scalar-sidebar-button[aria-current="page"],
 .scalar-sidebar-button[aria-selected="true"] {
   color: var(--scalar-color-accent);
-  background: color-mix(in srgb, var(--scalar-color-accent) 8%, transparent);
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--scalar-color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 
 .scalar-sidebar-nested-items[data-open] > .scalar-sidebar-button {
@@ -300,7 +315,10 @@ code {
   aside a:hover,
   nav a:hover,
   aside [role="button"]:hover,
-  nav [role="button"]:hover,
+  nav [role="button"]:hover {
+    background: transparent;
+  }
+
   [role="dialog"] [role="option"]:hover,
   [role="dialog"] button:hover {
     background: var(--scalar-background-2);
