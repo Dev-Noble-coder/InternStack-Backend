@@ -39,6 +39,19 @@ const loadScalarReference = () => {
   );
   return scalarReference;
 };
+const scalarContentSecurityPolicy = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "font-src 'self' https: data:",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "img-src 'self' https: data:",
+  "object-src 'none'",
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+  "script-src-attr 'none'",
+  "style-src 'self' https: 'unsafe-inline'",
+  "connect-src 'self' https:",
+].join("; ");
 export function createApp(emailService: EmailService = createEmailService()) {
   const app = express();
   if (config.NODE_ENV === "production") app.set("trust proxy", 1);
@@ -69,6 +82,11 @@ export function createApp(emailService: EmailService = createEmailService()) {
   }, express.static(path.join(process.cwd(), "docs")));
   app.use("/docs", (request, response, next) => {
     response.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    // Scalar's Express integration emits an inline module that bootstraps the
+    // reference and imports its browser bundle from jsDelivr. Keep this
+    // relaxed policy scoped to the documentation UI; API routes retain
+    // Helmet's stricter default policy.
+    response.set("Content-Security-Policy", scalarContentSecurityPolicy);
     void loadScalarReference().then((handler) => handler(request, response, next)).catch(next);
   });
   app.get("/ready", (_request, response) => {
