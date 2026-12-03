@@ -512,18 +512,45 @@ button[class*="copy"]:hover {
 
 html[data-internstack-doc-theme="light"] [data-internstack-test-request] {
   color: #1d1d1f !important;
-  background: #ffffff !important;
-  border: 1px solid rgba(0, 0, 0, 0.16) !important;
+  background: #e5e5e7 !important;
+  border: 0 !important;
 }
 
 html[data-internstack-doc-theme="dark"] [data-internstack-test-request] {
   color: #f5f5f7 !important;
-  background: #2c2c2e !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: #4a4a4c !important;
+  border: 0 !important;
 }
 
 [data-internstack-test-request] svg {
   color: currentColor !important;
+}
+
+.show-api-client-button {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease !important;
+}
+
+.show-api-client-button:hover {
+  transform: translateY(-1px);
+}
+
+html[data-internstack-doc-theme="light"] .show-api-client-button:hover {
+  background: #d8d8dc !important;
+}
+
+html[data-internstack-doc-theme="dark"] .show-api-client-button:hover {
+  background: #5a5a5c !important;
 }
 
 pre,

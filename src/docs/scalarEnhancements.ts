@@ -7,21 +7,33 @@ export const scalarSidebarScript = String.raw`
     const dark = Boolean(document.querySelector(".dark-mode"));
     document.documentElement.setAttribute("data-internstack-doc-theme", dark ? "dark" : "light");
 
-    const action = document.querySelector(".operation-action--send, .operation-action--receive")
+    const action = document.querySelector(".show-api-client-button")
+      ?? document.querySelector(".operation-action--send, .operation-action--receive")
       ?? [...document.querySelectorAll("button")].find((element) =>
         element.textContent?.replace(/\s+/g, " ").trim().includes("Test Request"),
       );
-    if (action && !action.closest("[data-internstack-example]")) {
-      let surface: Element | null = action;
+    if (action) {
+      let surface = action;
       for (let depth = 0; depth < 8 && surface; depth += 1) {
         const className = typeof surface.className === "string" ? surface.className : "";
         if (/operation-example|examples|scalar-card|endpoints-card/i.test(className)) break;
         surface = surface.parentElement;
       }
-      (surface ?? action.parentElement)?.setAttribute("data-internstack-example", "");
-      if (action.textContent?.replace(/\s+/g, " ").trim().includes("Test Request")) {
-        action.setAttribute("data-internstack-test-request", "");
+      const example = action.closest(".operation-example-card") ?? surface ?? action.parentElement;
+      example?.setAttribute("data-internstack-example", "");
+      if (dark) {
+        example?.style.setProperty("background", "#1d1d1f", "important");
+      } else {
+        example?.style.setProperty("background", "#f5f5f7", "important");
       }
+    }
+
+    for (const button of document.querySelectorAll(".show-api-client-button")) {
+      button.setAttribute("data-internstack-test-request", "");
+      button.style.setProperty("border-radius", "999px", "important");
+      button.style.setProperty("border", "0", "important");
+      button.style.setProperty("color", dark ? "#f5f5f7" : "#1d1d1f", "important");
+      button.style.setProperty("background", dark ? "#4a4a4c" : "#e5e5e7", "important");
     }
   };
 
@@ -50,7 +62,7 @@ export const scalarSidebarScript = String.raw`
     install();
     markRenderedSurfaces();
   });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   install();
   markRenderedSurfaces();
   window.setTimeout(() => observer.disconnect(), 30000);
