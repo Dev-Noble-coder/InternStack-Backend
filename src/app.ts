@@ -1,4 +1,5 @@
 import express from "express";
+import type { RequestHandler } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
@@ -25,7 +26,19 @@ import { createNotificationRouter } from "./routes/notificationRoutes";
 import { createAdminRouter } from "./routes/adminRoutes";
 import { createInvitationRouter } from "./routes/invitationRoutes";
 import { createSubmissionRouter } from "./routes/submissionRoutes";
-import { docsCss, docsHtml, docsJs } from "./docs/docsPageV2";
+import { openApiDocument } from "./docs/openapi";
+
+let scalarReference: Promise<RequestHandler> | undefined;
+const loadScalarReference = () => {
+  scalarReference ??= import("@scalar/express-api-reference").then(({ apiReference }) =>
+    apiReference({
+      content: openApiDocument,
+      theme: "purple",
+      pageTitle: "InternStack API Reference",
+    }) as RequestHandler,
+  );
+  return scalarReference;
+};
 export function createApp(emailService: EmailService = createEmailService()) {
   const app = express();
   if (config.NODE_ENV === "production") app.set("trust proxy", 1);
@@ -49,14 +62,15 @@ export function createApp(emailService: EmailService = createEmailService()) {
     ),
   );
   app.get("/health", (_request, response) => response.json({ status: "ok" }));
-  app.get("/docs", (_request, response) =>
-    response
-      .set("X-Robots-Tag", "noindex, nofollow, noarchive")
-      .type("html")
-      .send(docsHtml()),
-  );
-  app.get("/docs/styles.css", (_request, response) => response.type("css").send(docsCss));
-  app.get("/docs/script.js", (_request, response) => response.type("application/javascript").send(docsJs));
+  app.get("/openapi.json", (_request, response) => response.json(openApiDocument));
+  app.use("/docs/guides", (_request, response, next) => {
+    response.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    next();
+  }, express.static(path.join(process.cwd(), "docs")));
+  app.use("/docs", (request, response, next) => {
+    response.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    void loadScalarReference().then((handler) => handler(request, response, next)).catch(next);
+  });
   app.get("/ready", (_request, response) => {
     const ready = mongoose.connection.readyState === 1;
     response
