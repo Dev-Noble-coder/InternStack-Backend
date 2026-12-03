@@ -29,25 +29,51 @@ export const scalarCustomCss = `
   --scalar-border-color: rgba(255, 255, 255, 0.14);
 }
 
+.light-mode .sidebar,
+.dark-mode .sidebar {
+  --scalar-sidebar-background-1: var(--scalar-background-2);
+  --scalar-sidebar-item-hover-color: var(--scalar-color-1);
+  --scalar-sidebar-item-hover-background: color-mix(in srgb, var(--scalar-color-accent) 9%, transparent);
+  --scalar-sidebar-item-active-background: color-mix(in srgb, var(--scalar-color-accent) 12%, transparent);
+  --scalar-sidebar-border-color: var(--scalar-border-color);
+  --scalar-sidebar-color-1: var(--scalar-color-1);
+  --scalar-sidebar-color-2: var(--scalar-color-2);
+  --scalar-sidebar-color-active: var(--scalar-color-accent);
+  --scalar-sidebar-search-background: var(--scalar-background-1);
+  --scalar-sidebar-search-border-color: var(--scalar-border-color);
+  --scalar-sidebar-search-color: var(--scalar-color-2);
+}
+
 body {
   background: var(--scalar-background-1);
   letter-spacing: -0.01em;
+}
+
+/* Keep navigation visually distinct from the document content. */
+aside,
+nav {
+  background: color-mix(in srgb, var(--scalar-background-2) 82%, transparent);
+  border-color: var(--scalar-border-color) !important;
+  backdrop-filter: blur(20px) saturate(125%);
+}
+
+main {
+  background: var(--scalar-background-1);
 }
 
 button,
 input,
 select,
 textarea {
-  border-radius: 12px;
-  corner-shape: squircle;
+  border-radius: 8px;
 }
 
 button {
-  transition: box-shadow 140ms ease, background-color 140ms ease, opacity 140ms ease;
+  transition: box-shadow 140ms ease, background-color 140ms ease;
 }
 
 button:hover {
-  opacity: 0.86;
+  background-color: color-mix(in srgb, var(--scalar-color-accent) 7%, transparent);
 }
 
 /* Keep navigation iconography understated: the branded mark is the only
@@ -66,8 +92,7 @@ aside [role="button"],
 nav [role="button"],
 [role="dialog"] [role="option"],
 [role="dialog"] button {
-  border-radius: 11px;
-  corner-shape: squircle;
+  border-radius: 8px;
   transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
@@ -92,10 +117,64 @@ nav [role="button"]:focus-visible,
   outline-offset: 2px;
 }
 
+/* Stable Scalar hooks: active navigation is clear without adding badges or
+   persistent color blocks to every item. */
+.scalar-sidebar-button {
+  border-radius: 8px;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.scalar-sidebar-button:hover {
+  background: color-mix(in srgb, var(--scalar-color-accent) 9%, transparent);
+  box-shadow: inset 2px 0 var(--scalar-color-accent);
+}
+
+.scalar-sidebar-button[aria-current="page"],
+.scalar-sidebar-button[aria-selected="true"] {
+  color: var(--scalar-color-accent);
+  background: color-mix(in srgb, var(--scalar-color-accent) 12%, transparent);
+  box-shadow: inset 2px 0 var(--scalar-color-accent);
+}
+
+.scalar-sidebar-nested-items[data-open] > .scalar-sidebar-button {
+  color: var(--scalar-color-1);
+  background: color-mix(in srgb, var(--scalar-color-accent) 7%, transparent);
+}
+
+[role="tab"][aria-selected="true"] {
+  color: var(--scalar-color-accent);
+  box-shadow: inset 0 -2px var(--scalar-color-accent);
+}
+
+/* Scalar exposes the sidebar toggle as an accessible button. Give it a
+   dependable hit target and a quiet control treatment on desktop and mobile. */
+button[aria-label*="sidebar" i],
+button[title*="sidebar" i],
+.sidebar-toggle,
+.scalar-sidebar-toggle,
+.scalar-sidebar-toggle--overlay,
+button[aria-controls*="sidebar" i] {
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--scalar-border-color);
+  color: var(--scalar-color-2);
+}
+
+button[aria-label*="sidebar" i]:hover,
+button[title*="sidebar" i]:hover,
+.sidebar-toggle:hover,
+.scalar-sidebar-toggle:hover,
+.scalar-sidebar-toggle--overlay:hover,
+button[aria-controls*="sidebar" i]:hover {
+  color: var(--scalar-color-accent);
+  border-color: color-mix(in srgb, var(--scalar-color-accent) 40%, var(--scalar-border-color));
+  background: color-mix(in srgb, var(--scalar-color-accent) 9%, transparent);
+}
+
 pre,
 code {
-  border-radius: 12px;
-  corner-shape: squircle;
+  border-radius: 8px;
 }
 
 /* Scalar's search palette is the most prominent transient surface. Keep it
@@ -104,9 +183,16 @@ code {
 [class*="modal"],
 [class*="Modal"] {
   border-radius: 18px !important;
-  corner-shape: squircle;
   border: 1px solid var(--scalar-border-color) !important;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28) !important;
+}
+
+@supports (corner-shape: squircle) {
+  [role="dialog"],
+  [class*="modal"],
+  [class*="Modal"] {
+    corner-shape: squircle;
+  }
 }
 
 [role="dialog"] input,
@@ -138,21 +224,16 @@ code {
   opacity: 0.68;
 }
 
-@supports not (corner-shape: squircle) {
-  button,
-  input,
-  select,
-  textarea,
-  pre,
-  code,
-  [role="dialog"],
-  [class*="modal"],
-  [class*="Modal"] {
-    corner-shape: round;
-  }
-}
-
 @supports not (color: color-mix(in srgb, black, white)) {
+  aside,
+  nav {
+    background: var(--scalar-background-2);
+  }
+
+  button:hover {
+    background-color: var(--scalar-background-2);
+  }
+
   aside a:hover,
   nav a:hover,
   aside [role="button"]:hover,
