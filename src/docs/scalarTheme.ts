@@ -15,6 +15,9 @@ export const scalarCustomCss = `
   --scalar-radius: 12px;
   --scalar-radius-lg: 18px;
   --scalar-sidebar-width: 248px;
+  --internstack-scroll-track: rgba(0, 0, 0, 0.035);
+  --internstack-scroll-thumb: rgba(0, 0, 0, 0.28);
+  --internstack-scroll-thumb-hover: rgba(0, 113, 227, 0.62);
 }
 
 .dark-mode {
@@ -27,6 +30,49 @@ export const scalarCustomCss = `
   --scalar-background-2: #161617;
   --scalar-background-3: #2c2c2e;
   --scalar-border-color: rgba(255, 255, 255, 0.14);
+  --internstack-scroll-track: rgba(255, 255, 255, 0.035);
+  --internstack-scroll-thumb: rgba(255, 255, 255, 0.32);
+  --internstack-scroll-thumb-hover: rgba(41, 151, 255, 0.78);
+}
+
+/* Theme-aware scrollbars: preserve the page surface instead of exposing the
+   browser's white scrollbar gutter in dark mode. */
+html,
+body,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--internstack-scroll-thumb) var(--internstack-scroll-track);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--internstack-scroll-track);
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: var(--internstack-scroll-thumb);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--internstack-scroll-thumb-hover);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .light-mode .sidebar,
@@ -249,6 +295,17 @@ html[data-internstack-sidebar-closed] .references-layout {
 .scalar-sidebar-button {
   font-size: 13px;
   line-height: 1.4;
+}
+
+/* Reserve a small toolbar row for the sidebar control so it never floats over
+   the search field or the first navigation item. */
+.t-doc__sidebar {
+  box-sizing: border-box;
+  padding-top: 56px !important;
+}
+
+html[data-internstack-sidebar-closed] .t-doc__sidebar {
+  padding-top: 0 !important;
 }
 
 .scalar-sidebar-items button,
