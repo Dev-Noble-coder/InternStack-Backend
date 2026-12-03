@@ -1,14 +1,15 @@
 import { Queue, Worker } from "bullmq";
-import Redis from "ioredis";
 import { config } from "../config";
 import { ExtractionJob, ListingSubmission } from "../models";
 import { extractFromUrl } from "./scraper";
 import { logger } from "../logging/logger";
+import { invalidateAdminMetrics } from "./metrics/cache";
+import { closeRedisClient, getRedisClient } from "./redisClient";
 
 const queueName = "internstack-opportunity-extraction";
 let queue: Queue | undefined;
 let worker: Worker | undefined;
-let connection: Redis | undefined;
+let connection: ReturnType<typeof getRedisClient>;
 
 export type SubmissionEvent = {
   type: "submission_status" | "submission_completed" | "submission_failed";
@@ -41,7 +42,8 @@ export async function enqueueExtraction(input: {
 
 export function startExtractionWorker(publish: (event: SubmissionEvent) => Promise<void> | void) {
   if (!config.REDIS_URL || worker) return;
-  connection = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
+  connection = getRedisClient();
+  if (!connection) return;
   worker = new Worker(queueName, async (job) => {
     const { submissionId } = job.data as { submissionId: string };
     const submission = await ListingSubmission.findById(submissionId);
@@ -56,6 +58,7 @@ export function startExtractionWorker(publish: (event: SubmissionEvent) => Promi
     submission.processingStartedAt = new Date();
     submission.lastAttemptAt = new Date();
     await Promise.all([extractionJob.save(), submission.save()]);
+    invalidateAdminMetrics();
     await publish({ type: "submission_status", submissionId, status: "processing" });
     try {
       const extracted = await extractFromUrl(submission.sourceUrl!);
@@ -68,6 +71,7 @@ export function startExtractionWorker(publish: (event: SubmissionEvent) => Promi
       extractionJob.status = "completed";
       extractionJob.completedAt = new Date();
       await Promise.all([submission.save(), extractionJob.save()]);
+      invalidateAdminMetrics();
       await publish({ type: "submission_completed", submissionId, status: "reviewed", data: extracted });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -78,6 +82,7 @@ export function startExtractionWorker(publish: (event: SubmissionEvent) => Promi
         submission.extractionError = message;
         extractionJob.status = "failed";
         await Promise.all([submission.save(), extractionJob.save()]);
+        invalidateAdminMetrics();
         await publish({ type: "submission_failed", submissionId, status: "failed", message: "Opportunity extraction failed" });
       } else {
         await Promise.all([submission.save(), extractionJob.save()]);
@@ -95,14 +100,15 @@ export async function initializeExtractionQueue() {
 
 function initializeQueue() {
   if (queue || !config.REDIS_URL) return;
-  connection = connection ?? new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
+  connection = connection ?? getRedisClient();
+  if (!connection) return;
   queue = new Queue(queueName, { connection });
 }
 
 export async function closeExtractionQueue() {
   await worker?.close();
   await queue?.close();
-  await connection?.quit();
+  await closeRedisClient();
   worker = undefined;
   queue = undefined;
   connection = undefined;

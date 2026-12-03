@@ -7,6 +7,10 @@
     "build": "npm install --include=dev && tsc -p tsconfig.json",
     "start": "node dist/src/server.js",
     "test": "jest --runInBand",
+    "backfill:application-timestamps": "tsx scripts/backfill-application-timestamps.ts",
+    "verify:metrics": "tsx scripts/verify-metrics.ts",
+    "seed:verify": "tsx scripts/seed-verify-data.ts",
+    "seed:verify:clean": "tsx scripts/seed-verify-data.ts --clean",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

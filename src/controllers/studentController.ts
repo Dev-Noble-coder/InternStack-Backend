@@ -17,6 +17,8 @@ import { AuthRequest } from "../middleware/auth";
 import { objectIdParam } from "../validation";
 import { createUrlSubmission } from "../services/submissionService";
 import { logger } from "../logging/logger";
+import { invalidateAdminMetrics } from "../services/metrics/cache";
+import { findSuggestedListings } from "../services/metrics/listingMatching";
 
 const id = (request: AuthRequest) => request.identity!.userId;
 const assertId = (value: unknown) => {
@@ -113,23 +115,7 @@ export async function dashboard(
       status: { $in: ["applied", "reviewed"] },
     });
     const total = await Application.countDocuments({ studentId: id(request) });
-    const query: any = { status: "published" };
-    if (profile?.preferredLocations?.length || profile?.internshipType)
-      query.$or = [
-        { locations: { $in: profile.preferredLocations ?? [] } },
-        { internshipType: profile.internshipType },
-      ];
-    let suggested = await Listing.find(query)
-      .sort({ createdAt: -1 })
-      .limit(5)
-      .populate("companyId", "name logo website")
-      .lean();
-    if (suggested.length < 5)
-      suggested = await Listing.find({ status: "published" })
-        .sort({ createdAt: -1 })
-        .limit(5)
-        .populate("companyId", "name logo website")
-        .lean();
+    const suggested = await findSuggestedListings(profile);
     const values = calculateCompletion(profile ?? {});
     response.json({
       success: true,
@@ -230,6 +216,7 @@ export async function withdrawApplication(
     application.status = "withdrawn";
     application.withdrawnAt = new Date();
     await application.save();
+    invalidateAdminMetrics();
     response.json({
       success: true,
       message: "Application withdrawn",
@@ -296,6 +283,7 @@ export async function createSubmission(
       type: body.type,
       manualData: body,
     });
+    invalidateAdminMetrics();
     response.status(201).json({
       success: true,
       data: { submissionId: submission._id, status: submission.status },

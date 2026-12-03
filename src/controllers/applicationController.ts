@@ -6,6 +6,7 @@ import {
   createNotification,
   sendNotificationEmail,
 } from "../services/notifications";
+import { invalidateAdminMetrics } from "../services/metrics/cache";
 export async function createApplication(
   request: AuthRequest,
   response: Response,
@@ -79,6 +80,7 @@ export async function createApplication(
         filename: profile.cv.filename ?? "CV",
       },
     });
+    invalidateAdminMetrics();
     const notification = await createNotification(
       studentId,
       "APPLICATION_SUBMITTED",

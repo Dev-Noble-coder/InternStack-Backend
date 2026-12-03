@@ -2,6 +2,7 @@ import { Router } from "express";
 import { authenticate, authorize } from "../middleware/auth";
 import { validate, schemas } from "../validation";
 import * as controller from "../controllers/studentController";
+import { studentMetrics } from "../controllers/metricsController";
 export const createStudentRouter = () => {
   const router = Router();
   router.use(authenticate, authorize("student"));
@@ -12,6 +13,7 @@ export const createStudentRouter = () => {
     controller.updateProfile,
   );
   router.get("/dashboard", controller.dashboard);
+  router.get("/metrics", studentMetrics);
   router.get("/applications", controller.listApplications);
   router.get("/applications/:id", controller.getApplication);
   router.delete("/applications/:id", controller.withdrawApplication);

@@ -1,15 +1,13 @@
-import Redis from "ioredis";
-import { config } from "../config";
 import { AppError } from "../errors";
+import { getRedisClient, isRedisConfigured } from "./redisClient";
 
 const WINDOW_SECONDS = 60;
 const MAX_PER_MINUTE = 5;
 const localCounts = new Map<string, { count: number; expiresAt: number }>();
-let redis: Redis | undefined;
-
 export async function assertSubmissionRateLimit(userId: string) {
-  if (config.REDIS_URL) {
-    redis ??= new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
+  if (isRedisConfigured()) {
+    const redis = getRedisClient();
+    if (!redis) throw new Error("Redis is configured but unavailable");
     const key = `internstack:submission-rate:${userId}`;
     const count = await redis.incr(key);
     if (count === 1) await redis.expire(key, WINDOW_SECONDS);

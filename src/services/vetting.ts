@@ -1,5 +1,6 @@
 import { Application, Listing, StudentProfile } from "../models";
 import { AppError } from "../errors";
+import { invalidateAdminMetrics } from "./metrics/cache";
 
 export type VettingResult = {
   score: number;
@@ -56,5 +57,6 @@ export async function calculateVettingScore(
   application.vettingScore = score;
   application.vettingBreakdown = breakdown;
   await application.save();
+  invalidateAdminMetrics();
   return { score, breakdown };
 }

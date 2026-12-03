@@ -4,6 +4,7 @@ import { ExtractionJob, ListingSubmission } from "../models";
 import { enqueueExtraction } from "./extractionQueue";
 import { normalizeSubmissionUrl } from "./urlSafety";
 import { assertSubmissionRateLimit } from "./submissionRateLimit";
+import { invalidateAdminMetrics } from "./metrics/cache";
 
 const activeStatuses = ["pending", "processing"];
 
@@ -30,6 +31,7 @@ export async function createUrlSubmission(input: { userId: string; sourceUrl: st
     idempotencyKey: input.idempotencyKey,
     extractionStatus: "queued",
   });
+  invalidateAdminMetrics();
   const job = await ExtractionJob.create({
     submissionId: submission._id,
     submittedBy: input.userId,
@@ -56,6 +58,7 @@ export async function createUrlSubmission(input: { userId: string; sourceUrl: st
       extractionStatus: "failed",
       extractionError: "Extraction queue is unavailable",
     });
+    invalidateAdminMetrics();
     throw new AppError(503, "Opportunity extraction is temporarily unavailable", "EXTRACTION_UNAVAILABLE");
   }
   return { submissionId: submission._id.toString(), status: submission.status };

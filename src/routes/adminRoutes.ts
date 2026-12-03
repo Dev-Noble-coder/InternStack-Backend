@@ -1,10 +1,43 @@
 import { Router } from "express";
 import { authenticate, authorize } from "../middleware/auth";
 import { validate, schemas } from "../validation";
+import { validateQuery } from "../validation";
 import * as c from "../controllers/adminController";
+import {
+  adminOverview,
+  adminPipeline,
+  adminReviewSpeed,
+  adminTopCompanies,
+  adminExpiringListings,
+} from "../controllers/metricsController";
 export const createAdminRouter = () => {
   const r = Router();
   r.use(authenticate, authorize("admin", "super_admin"));
+  r.get(
+    "/metrics/pipeline",
+    validateQuery(schemas.metricsRangeQuery),
+    adminPipeline,
+  );
+  r.get(
+    "/metrics/overview",
+    validateQuery(schemas.metricsRangeQuery),
+    adminOverview,
+  );
+  r.get(
+    "/metrics/review-speed",
+    validateQuery(schemas.metricsRangeQuery),
+    adminReviewSpeed,
+  );
+  r.get(
+    "/metrics/top-companies",
+    validateQuery(schemas.metricsTopCompaniesQuery),
+    adminTopCompanies,
+  );
+  r.get(
+    "/metrics/expiring-listings",
+    validateQuery(schemas.metricsExpiringListingsQuery),
+    adminExpiringListings,
+  );
   r.get("/dashboard", c.dashboard);
   r.get("/users", c.users);
   r.get("/users/:id", c.user);

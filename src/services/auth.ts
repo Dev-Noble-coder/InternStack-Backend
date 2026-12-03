@@ -11,6 +11,7 @@ import {
   hashSecret,
 } from "../utils";
 import { logger } from "../logging/logger";
+import { invalidateAdminMetrics } from "./metrics/cache";
 
 export class AuthService {
   constructor(
@@ -69,6 +70,7 @@ export class AuthService {
       passwordHash: await hashPassword(input.password),
       role: "student",
     });
+    invalidateAdminMetrics();
     try {
       const code = await this.codes.issue(user._id, "email_verification");
       await this.email.sendVerificationEmail({
@@ -80,6 +82,7 @@ export class AuthService {
     } catch (error) {
       await this.codes.removeForUser(user._id);
       await User.deleteOne({ _id: user._id });
+      invalidateAdminMetrics();
       logger.error("Verification email delivery failed", error, {
         path: "/api/auth/register",
       });

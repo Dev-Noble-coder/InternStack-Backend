@@ -63,6 +63,7 @@ Production requires either `EMAIL_API_KEY` or both `EMAIL_USER` and `EMAIL_PASSW
 | `RESET_PASSWORD_URL` | Frontend password-reset URL. |
 | `SUPPORT_URL` | Frontend support URL. |
 | `APP_TIME_ZONE` | Time zone used for email dates; default `Africa/Lagos`. |
+| `REVIEW_SLA_HOURS` | Review service-level threshold in hours; positive number, default `48`. |
 | `ACCESS_TOKEN_TTL` | Access-token lifetime; default `15m`. |
 | `REFRESH_TOKEN_TTL` | Refresh-token lifetime; default `30d`. |
 | `ACCESS_COOKIE_NAME` | Access cookie name; default `access_token`. |

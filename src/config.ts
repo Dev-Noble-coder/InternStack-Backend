@@ -12,6 +12,7 @@ const schema = z.object({
   RESET_PASSWORD_URL: z.string().url().optional(),
   SUPPORT_URL: z.string().url().optional(),
   APP_TIME_ZONE: z.string().default("Africa/Lagos"),
+  REVIEW_SLA_HOURS: z.coerce.number().finite().positive().default(48),
   ACCESS_TOKEN_SECRET: z.string().min(16).optional(),
   ACCESS_TOKEN_TTL: z.string().default("15m"),
   REFRESH_TOKEN_TTL: z.string().default("30d"),

@@ -32,6 +32,7 @@ const UserSchema = new Schema(
   },
   opts,
 );
+UserSchema.index({ role: 1, createdAt: -1 });
 const AuthCodeSchema = new Schema(
   {
     userId: { type: Types.ObjectId, ref: "User", required: true, index: true },
@@ -190,6 +191,7 @@ const ListingSchema = new Schema(
 );
 ListingSchema.index({ title: "text", description: "text", skills: "text" });
 ListingSchema.index({ submissionId: 1 }, { unique: true, sparse: true });
+ListingSchema.index({ status: 1, applicationDeadline: 1 });
 
 const ApplicationSchema = new Schema(
   {
@@ -216,6 +218,8 @@ const ApplicationSchema = new Schema(
       enum: ["applied", "reviewed", "accepted", "rejected", "withdrawn"],
       default: "applied",
     },
+    reviewedAt: { type: Date, select: false },
+    decidedAt: { type: Date, select: false },
     cvSnapshot: {
       url: { type: String, required: true },
       filename: { type: String, required: true },
@@ -244,6 +248,12 @@ const ApplicationSchema = new Schema(
 );
 ApplicationSchema.index({ studentId: 1, status: 1 });
 ApplicationSchema.index({ companyId: 1, studentId: 1, status: 1 });
+ApplicationSchema.index({ status: 1, appliedAt: -1 });
+ApplicationSchema.index(
+  { "placement.confirmedAt": 1 },
+  { partialFilterExpression: { "placement.confirmed": true } },
+);
+ApplicationSchema.index({ companyId: 1, appliedAt: -1 });
 
 const submissionShape = {
   company: String,
@@ -312,6 +322,7 @@ const ListingSubmissionSchema = new Schema(
   opts,
 );
 ListingSubmissionSchema.index({ submittedBy: 1, idempotencyKey: 1 }, { unique: true, sparse: true });
+ListingSubmissionSchema.index({ status: 1, createdAt: -1 });
 
 const ExtractionJobSchema = new Schema(
   {

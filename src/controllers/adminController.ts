@@ -19,6 +19,7 @@ import {
 } from "../services/notifications";
 import { TokenService } from "../services/tokens";
 import { calculateVettingScore } from "../services/vetting";
+import { invalidateAdminMetrics } from "../services/metrics/cache";
 import { objectIdParam } from "../validation";
 import { logger } from "../logging/logger";
 const tokenService = new TokenService();
@@ -101,7 +102,7 @@ export async function dashboard(r: AuthRequest, s: Response, n: NextFunction) {
       Listing.countDocuments(),
       Company.countDocuments(),
       Application.countDocuments({ status: { $in: ["applied", "reviewed"] } }),
-      Application.countDocuments({ "placement.confirmed": true }),
+      Application.countDocuments({ "placement.confirmed": true, status: "accepted" }),
       User.find().sort({ createdAt: -1 }).limit(5).lean(),
       Application.find()
         .sort({ createdAt: -1 })
@@ -415,6 +416,7 @@ export async function createListing(
     if (!company)
       throw new AppError(404, "Company not found", "COMPANY_NOT_FOUND");
     const item = await Listing.create({ ...r.body, status: "published" });
+    invalidateAdminMetrics();
     await createAuditLog("LISTING_CREATED", actor(r), "Listing", item._id);
     s.status(201).json({ success: true, data: item });
   } catch (e) {
@@ -458,6 +460,7 @@ export async function updateListing(
       );
     Object.assign(old, r.body);
     await old.save();
+    invalidateAdminMetrics();
     await createAuditLog("LISTING_UPDATED", actor(r), "Listing", old._id);
     s.json({ success: true, data: old });
   } catch (e) {
@@ -498,6 +501,7 @@ async function endListing(
     );
     if (!item)
       throw new AppError(404, "Listing not found", "LISTING_NOT_FOUND");
+    invalidateAdminMetrics();
     const apps = await Application.find({
       listingId: item._id,
       status: { $in: ["applied", "reviewed"] },
@@ -642,7 +646,9 @@ export async function applicationAction(
 ) {
   try {
     assertId(r.params.id);
-    const item = await Application.findById(r.params.id);
+    const item = await Application.findById(r.params.id).select(
+      "+reviewedAt +decidedAt",
+    );
     if (!item)
       throw new AppError(404, "Application not found", "APPLICATION_NOT_FOUND");
     const action = String(r.params.action);
@@ -670,9 +676,13 @@ export async function applicationAction(
         "Invalid status transition",
         "INVALID_STATUS_TRANSITION",
       );
+    const now = new Date();
     item.status = t.to;
+    if (t.to === "reviewed" && !item.reviewedAt) item.reviewedAt = now;
+    if (t.to === "accepted" || t.to === "rejected") item.decidedAt = now;
     Object.assign(item, r.body);
     await item.save();
+    invalidateAdminMetrics();
     await createAuditLog(
       `APPLICATION_${t.to.toUpperCase()}`,
       actor(r),
@@ -680,7 +690,10 @@ export async function applicationAction(
       item._id,
       r.body,
     );
-    s.json({ success: true, data: item });
+    const responseItem = item.toObject();
+    delete responseItem.reviewedAt;
+    delete responseItem.decidedAt;
+    s.json({ success: true, data: responseItem });
     try {
       const notificationItem = await Application.findById(item._id)
         .populate("listingId", "title")
@@ -741,6 +754,7 @@ export async function confirmPlacement(
     } as any;
     item.companyAccepted = true;
     await item.save();
+    invalidateAdminMetrics();
     await createAuditLog(
       "PLACEMENT_CONFIRMED",
       actor(r),
@@ -871,6 +885,7 @@ export async function submissionAction(
         await session.endSession();
       }
       if (!listing) throw new AppError(500, "Listing creation failed", "LISTING_CREATE_FAILED");
+      invalidateAdminMetrics();
       await createAuditLog(
         "LISTING_CREATED",
         actor(r),
@@ -889,6 +904,7 @@ export async function submissionAction(
     item.adminNote = r.body.adminNote;
     item.reviewedAt = new Date();
     await item.save();
+    invalidateAdminMetrics();
     await createAuditLog(
       "SUBMISSION_REJECTED",
       actor(r),

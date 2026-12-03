@@ -6,10 +6,22 @@ const strictObject = <T extends z.ZodRawShape>(shape: T) =>
   z.object(shape).strict();
 const email = z.string().trim().toLowerCase().email();
 const password = z.string().min(8).max(128);
+export const metricsRangeQuery = strictObject({
+  range: z.enum(["7d", "30d", "90d"]).default("30d"),
+});
+export const metricsTopCompaniesQuery = metricsRangeQuery.extend({
+  limit: z.coerce.number().int().min(1).max(20).default(5),
+});
+export const metricsExpiringListingsQuery = strictObject({
+  days: z.coerce.number().int().min(1).max(30).default(7),
+});
 export const objectIdParam = z
   .string()
   .regex(/^[a-f\d]{24}$/i, "Invalid ID format");
 export const schemas = {
+  metricsRangeQuery,
+  metricsTopCompaniesQuery,
+  metricsExpiringListingsQuery,
   register: strictObject({
     firstName: z.string().trim().min(1).max(80),
     lastName: z.string().trim().min(1).max(80),
@@ -185,6 +197,52 @@ export const validate =
     request.body = result.data;
     next();
   };
+
+export const validateQuery =
+  (schema: z.ZodType) =>
+  (request: Request, response: Response, next: NextFunction) => {
+    const result = schema.safeParse(request.query);
+    if (!result.success) {
+      return next(
+        badRequest(
+          "Request validation failed",
+          result.error.issues.map((issue) => readableIssue(issue)),
+        ),
+      );
+    }
+    response.locals.query = result.data;
+    next();
+  };
+
+export type MetricsRange = z.infer<typeof metricsRangeQuery>["range"];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const LAGOS_OFFSET_MS = 60 * 60 * 1000;
+
+export function getMetricsRangeDates(
+  range: MetricsRange,
+  now = new Date(),
+) {
+  const days = Number(range.slice(0, -1));
+  const lagosNow = new Date(now.getTime() + LAGOS_OFFSET_MS);
+  const todayStartUtc =
+    Date.UTC(
+      lagosNow.getUTCFullYear(),
+      lagosNow.getUTCMonth(),
+      lagosNow.getUTCDate(),
+    ) - LAGOS_OFFSET_MS;
+  const end = new Date(todayStartUtc + DAY_MS);
+  const start = new Date(todayStartUtc - (days - 1) * DAY_MS);
+  const previousEnd = new Date(start);
+  const previousStart = new Date(start.getTime() - days * DAY_MS);
+
+  return {
+    start,
+    end,
+    previousStart,
+    previousEnd,
+  };
+}
 
 const readableName = (path: string) =>
   path === "body"
