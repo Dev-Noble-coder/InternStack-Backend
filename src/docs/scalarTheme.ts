@@ -73,7 +73,26 @@ button {
 }
 
 button:hover {
-  background-color: color-mix(in srgb, var(--scalar-color-accent) 7%, transparent);
+  background-color: var(--scalar-background-2);
+}
+
+/* Request actions are semantic controls, not generic pills. Keep send and
+   receive states recognizable through color while using the same quiet shape. */
+.operation-action--send,
+.operation-action--receive {
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.operation-action--send:hover {
+  background: color-mix(in srgb, var(--scalar-color-blue) 18%, transparent) !important;
+  border-color: color-mix(in srgb, var(--scalar-color-blue) 45%, transparent) !important;
+}
+
+.operation-action--receive:hover {
+  background: color-mix(in srgb, var(--scalar-color-green) 18%, transparent) !important;
+  border-color: color-mix(in srgb, var(--scalar-color-green) 45%, transparent) !important;
 }
 
 /* Keep navigation iconography understated: the branded mark is the only
@@ -125,25 +144,19 @@ nav [role="button"]:focus-visible,
 }
 
 .scalar-sidebar-button:hover {
-  background: color-mix(in srgb, var(--scalar-color-accent) 9%, transparent);
-  box-shadow: inset 2px 0 var(--scalar-color-accent);
+  color: var(--scalar-color-1);
+  background: var(--scalar-background-2);
 }
 
 .scalar-sidebar-button[aria-current="page"],
 .scalar-sidebar-button[aria-selected="true"] {
   color: var(--scalar-color-accent);
-  background: color-mix(in srgb, var(--scalar-color-accent) 12%, transparent);
-  box-shadow: inset 2px 0 var(--scalar-color-accent);
+  background: color-mix(in srgb, var(--scalar-color-accent) 8%, transparent);
 }
 
 .scalar-sidebar-nested-items[data-open] > .scalar-sidebar-button {
   color: var(--scalar-color-1);
-  background: color-mix(in srgb, var(--scalar-color-accent) 7%, transparent);
-}
-
-[role="tab"][aria-selected="true"] {
-  color: var(--scalar-color-accent);
-  box-shadow: inset 0 -2px var(--scalar-color-accent);
+  background: transparent;
 }
 
 /* Scalar exposes the sidebar toggle as an accessible button. Give it a
@@ -170,6 +183,56 @@ button[aria-controls*="sidebar" i]:hover {
   color: var(--scalar-color-accent);
   border-color: color-mix(in srgb, var(--scalar-color-accent) 40%, var(--scalar-border-color));
   background: color-mix(in srgb, var(--scalar-color-accent) 9%, transparent);
+}
+
+[data-internstack-sidebar-toggle] {
+  position: fixed;
+  z-index: 10000;
+  top: 14px;
+  left: 14px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--scalar-border-color);
+  border-radius: 9px;
+  color: var(--scalar-color-2);
+  background: color-mix(in srgb, var(--scalar-background-2) 90%, transparent);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
+  backdrop-filter: blur(16px) saturate(130%);
+}
+
+[data-internstack-sidebar-toggle] svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+[data-internstack-sidebar-toggle]:hover,
+[data-internstack-sidebar-toggle]:focus-visible {
+  color: var(--scalar-color-accent);
+  border-color: var(--scalar-color-accent);
+  background: var(--scalar-background-2);
+}
+
+html[data-internstack-sidebar-closed] .sidebar {
+  display: none !important;
+}
+
+.scalar-sidebar-button {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.scalar-sidebar-search {
+  border-radius: 8px;
 }
 
 pre,

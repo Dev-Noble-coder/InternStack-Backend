@@ -28,6 +28,7 @@ import { createInvitationRouter } from "./routes/invitationRoutes";
 import { createSubmissionRouter } from "./routes/submissionRoutes";
 import { openApiDocument } from "./docs/openapi";
 import { scalarCustomCss } from "./docs/scalarTheme";
+import { scalarSidebarScript } from "./docs/scalarEnhancements";
 
 let scalarReference: Promise<RequestHandler> | undefined;
 const loadScalarReference = () => {
@@ -41,6 +42,7 @@ const loadScalarReference = () => {
       operationTitleSource: "path",
       showDeveloperTools: "never",
       expandAllParameters: false,
+      hideClientButton: true,
       defaultRequestBodyView: "form",
       showOperationId: false,
       showBadgesInSidebar: false,
@@ -98,6 +100,13 @@ export function createApp(emailService: EmailService = createEmailService()) {
     // relaxed policy scoped to the documentation UI; API routes retain
     // Helmet's stricter default policy.
     response.set("Content-Security-Policy", scalarContentSecurityPolicy);
+    const send = response.send.bind(response);
+    response.send = ((body: unknown) => {
+      if (typeof body === "string") {
+        body = body.replace("</body>", `<script>${scalarSidebarScript}</script></body>`);
+      }
+      return send(body);
+    }) as typeof response.send;
     void loadScalarReference().then((handler) => handler(request, response, next)).catch(next);
   });
   app.get("/ready", (_request, response) => {
