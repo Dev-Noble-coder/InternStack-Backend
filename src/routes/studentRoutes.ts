@@ -3,10 +3,17 @@ import { authenticate, authorize } from "../middleware/auth";
 import { validate, schemas } from "../validation";
 import * as controller from "../controllers/studentController";
 import { studentMetrics } from "../controllers/metricsController";
+import * as institutionController from "../controllers/institutionController";
 export const createStudentRouter = () => {
   const router = Router();
   router.use(authenticate, authorize("student"));
   router.get("/profile", controller.getProfile);
+  router.get("/institutions", institutionController.listInstitutions);
+  router.post(
+    "/institutions/proposals",
+    validate(schemas.institutionProposal),
+    institutionController.proposeOtherInstitution,
+  );
   router.put(
     "/profile",
     validate(schemas.studentProfile),

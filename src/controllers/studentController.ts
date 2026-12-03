@@ -19,6 +19,7 @@ import { createUrlSubmission } from "../services/submissionService";
 import { logger } from "../logging/logger";
 import { invalidateAdminMetrics } from "../services/metrics/cache";
 import { findSuggestedListings } from "../services/metrics/listingMatching";
+import { assertActiveInstitution, saveInstitutionProposal } from "../services/institutions";
 
 const id = (request: AuthRequest) => request.identity!.userId;
 const assertId = (value: unknown) => {
@@ -78,19 +79,31 @@ export async function updateProfile(
 ) {
   try {
     const { cv, profilePictureUrl: _picture, ...updates } = request.body;
+    const unset: Record<string, 1> = {};
+    if (updates.institutionId) {
+      const institution = await assertActiveInstitution(updates.institutionId);
+      updates.institution = institution.name;
+      updates.institutionSource = "catalog";
+    } else if (typeof updates.institution === "string" && updates.institution.trim()) {
+      updates.institutionSource = "other";
+      unset.institutionId = 1;
+      await saveInstitutionProposal(id(request), updates.institution);
+    }
+    const update: { $set: Record<string, unknown>; $unset?: Record<string, 1> } = {
+      $set: {
+        ...updates,
+        internshipStartPeriod: updates.internshipStartPeriod
+          ? new Date(updates.internshipStartPeriod)
+          : undefined,
+        internshipEndPeriod: updates.internshipEndPeriod
+          ? new Date(updates.internshipEndPeriod)
+          : undefined,
+      },
+    };
+    if (Object.keys(unset).length > 0) update.$unset = unset;
     let profile = await StudentProfile.findOneAndUpdate(
       { userId: id(request) },
-      {
-        $set: {
-          ...updates,
-          internshipStartPeriod: updates.internshipStartPeriod
-            ? new Date(updates.internshipStartPeriod)
-            : undefined,
-          internshipEndPeriod: updates.internshipEndPeriod
-            ? new Date(updates.internshipEndPeriod)
-            : undefined,
-        },
-      },
+      update,
       { new: true, upsert: true, setDefaultsOnInsert: true },
     );
     const values = calculateCompletion(profile);

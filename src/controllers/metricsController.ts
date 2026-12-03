@@ -8,6 +8,7 @@ import {
   getAdminExpiringListings,
 } from "../services/metrics/adminMetrics";
 import { getStudentMetrics } from "../services/metrics/studentMetrics";
+import { getAdminBreakdown } from "../services/metrics/breakdown";
 import { AuthRequest } from "../middleware/auth";
 
 type MetricsResponse = Response & {
@@ -93,6 +94,20 @@ export async function studentMetrics(
 ) {
   try {
     const data = await getStudentMetrics(request.identity!.userId);
+    response.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function adminBreakdown(
+  _request: Request,
+  response: Response & { locals: { query: { by: "location" | "category" | "institution"; range: MetricsRange } } },
+  next: NextFunction,
+) {
+  try {
+    const { by, range } = response.locals.query;
+    const data = await getAdminBreakdown(by, range);
     response.json({ success: true, data });
   } catch (error) {
     next(error);

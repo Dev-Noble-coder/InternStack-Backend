@@ -9,7 +9,9 @@ import {
   adminReviewSpeed,
   adminTopCompanies,
   adminExpiringListings,
+  adminBreakdown,
 } from "../controllers/metricsController";
+import * as institutionController from "../controllers/institutionController";
 export const createAdminRouter = () => {
   const r = Router();
   r.use(authenticate, authorize("admin", "super_admin"));
@@ -38,6 +40,18 @@ export const createAdminRouter = () => {
     validateQuery(schemas.metricsExpiringListingsQuery),
     adminExpiringListings,
   );
+  r.get(
+    "/metrics/breakdown",
+    validateQuery(schemas.metricsBreakdownQuery),
+    adminBreakdown,
+  );
+  r.get("/institution-proposals", institutionController.listProposals);
+  r.patch(
+    "/institution-proposals/:id/approve",
+    validate(schemas.institutionProposalApprove),
+    institutionController.approveProposal,
+  );
+  r.patch("/institution-proposals/:id/reject", institutionController.rejectProposal);
   r.get("/dashboard", c.dashboard);
   r.get("/users", c.users);
   r.get("/users/:id", c.user);

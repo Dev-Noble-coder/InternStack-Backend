@@ -11,6 +11,11 @@
     "verify:metrics": "tsx scripts/verify-metrics.ts",
     "seed:verify": "tsx scripts/seed-verify-data.ts",
     "seed:verify:clean": "tsx scripts/seed-verify-data.ts --clean",
+    "seed:institutions": "tsx scripts/seed-institutions.ts",
+    "seed:institutions:prod": "tsx scripts/seed-institutions.ts --allow-production",
+    "institutions:inventory": "tsx scripts/institutions-inventory.ts",
+    "institutions:migrate": "tsx scripts/migrate-institutions.ts",
+    "institutions:migrate:apply": "tsx scripts/migrate-institutions.ts --apply",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

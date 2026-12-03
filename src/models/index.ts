@@ -84,6 +84,11 @@ const StudentProfileSchema = new Schema(
     bio: String,
     address: String,
     institution: String,
+    institutionId: { type: Types.ObjectId, ref: "Institution", index: true },
+    institutionSource: {
+      type: String,
+      enum: ["catalog", "other"],
+    },
     matricNumber: String,
     faculty: String,
     department: String,
@@ -135,6 +140,46 @@ const CompanySchema = new Schema(
   opts,
 );
 CompanySchema.index({ name: "text" });
+
+const InstitutionSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, unique: true },
+    shortName: { type: String, trim: true },
+    aliases: { type: [String], default: [] },
+    normalizedName: { type: String, required: true, unique: true, index: true },
+    type: {
+      type: String,
+      required: true,
+      enum: ["university", "polytechnic", "college_of_education"],
+    },
+    active: { type: Boolean, default: true, index: true },
+  },
+  opts,
+);
+InstitutionSchema.index({ name: "text", shortName: "text", aliases: "text" });
+
+const InstitutionProposalSchema = new Schema(
+  {
+    submittedText: { type: String, required: true, trim: true },
+    normalizedText: { type: String, required: true, index: true },
+    submittedBy: { type: Types.ObjectId, ref: "User", required: true, index: true },
+    status: {
+      type: String,
+      required: true,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending",
+      index: true,
+    },
+    institutionId: { type: Types.ObjectId, ref: "Institution" },
+    reviewedBy: { type: Types.ObjectId, ref: "User" },
+    reviewedAt: Date,
+  },
+  opts,
+);
+InstitutionProposalSchema.index(
+  { normalizedText: 1, status: 1, submittedBy: 1 },
+  { unique: true, partialFilterExpression: { status: "pending" } },
+);
 
 const ListingSchema = new Schema(
   {
@@ -437,6 +482,8 @@ AuditLogSchema.index({ targetType: 1, targetId: 1 });
 AuditLogSchema.index({ timestamp: -1 });
 
 export const StudentProfile = model("StudentProfile", StudentProfileSchema);
+export const Institution = model("Institution", InstitutionSchema);
+export const InstitutionProposal = model("InstitutionProposal", InstitutionProposalSchema);
 export const Company = model("Company", CompanySchema);
 export const Listing = model("Listing", ListingSchema);
 export const Application = model("Application", ApplicationSchema);

@@ -22,7 +22,7 @@ An invalid query is returned as HTTP 400 with this exact shape. For example, `GE
 
 ## Caching
 
-The five admin metrics services are cached for five minutes in `metrics:` Redis keys, with the existing in-memory fallback when Redis is unavailable. `invalidateAdminMetrics()` clears the `admin:metrics:` prefix. Existing application, submission, vetting, authentication, admin-action, and extraction write paths call that helper. The student endpoint is not cached.
+The six admin metrics services are cached for five minutes in `metrics:` Redis keys, with the existing in-memory fallback when Redis is unavailable. `invalidateAdminMetrics()` clears the `admin:metrics:` prefix. Existing application, submission, vetting, authentication, admin-action, and extraction write paths call that helper. The student endpoint is not cached.
 
 ## Admin pipeline
 
@@ -146,6 +146,16 @@ Only published listings with `applicationDeadline >= now` and before the Lagos m
 
 `responseRate` uses non-withdrawn applications as denominator and statuses reviewed, accepted, or rejected as numerator; it is status-based, not timestamp-based, and rounded to two decimals. `medianResponseDays` uses the first timestamp `reviewedAt ?? decidedAt`, excludes withdrawn applications, and rounds to one decimal. Activity contains the last eight Lagos weeks including the current, partial week; each week runs from Monday 00:00 Lagos time up to, but not including, the following Monday, ascending. `activity[].responses` excludes withdrawn applications because the response aggregation filters `status: { $ne: "withdrawn" }`; it counts the first response timestamp `reviewedAt ?? decidedAt`. Matching listings use published listings matching preferred locations or internship type. `deadlinesThisWeek` counts those matches whose deadline is from now through the next Lagos seven-day window and for which the student has no non-withdrawn application. Checklist order and labels are exactly the 15 entries shown above.
 
+## Admin breakdown
+
+`GET /api/admin/metrics/breakdown?by=location|category|institution&range=30d` is available to `admin` and `super_admin` roles. `by` defaults to `institution`; `range` defaults to `30d` and accepts `7d`, `30d`, or `90d`.
+
+```json
+{"success":true,"data":[{"key":"Lagos","applications":512,"placements":31},{"key":"Other","applications":84,"placements":4}]}
+```
+
+Applications are filtered by `appliedAt`. Placements require accepted plus confirmed and are filtered by `placement.confirmedAt`. Location uses each listing location, category uses the listing category, and institution uses the linked student institution; missing values are `Other`. The eight largest application groups are retained and all remaining groups are summed into `Other`. Rows are ordered by applications descending, then key ascending.
+
 ## Empty states
 
 - Pipeline: zero-filled application, submission, and listing buckets; `placementRate: null` when its denominator is zero.
@@ -159,10 +169,6 @@ Only published listings with `applicationDeadline >= now` and before the Lagos m
 
 The extra fields are `placementRate`, `placementAnomalies` (pipeline), `slaHours`, and `missingResponseCount` (review speed).
 
-## Not implemented
-
-`/api/admin/metrics/breakdown` is intentionally not built.
-
 ## Differences from the original handoff
 
 - `responseRate` can be null when there are no non-withdrawn applications; it is not always a 0..1 number.
@@ -170,5 +176,4 @@ The extra fields are `placementRate`, `placementAnomalies` (pipeline), `slaHours
 - Extra fields: `placementRate`, `placementAnomalies`, `slaHours`, and `missingResponseCount`.
 - `awaitingReviewOver48h` uses the configurable `slaHours` value.
 - A placement requires `placement.confirmed === true` and `status === "accepted"`.
-- `/api/admin/metrics/breakdown` is not implemented.
 

@@ -15,6 +15,10 @@ export const metricsTopCompaniesQuery = metricsRangeQuery.extend({
 export const metricsExpiringListingsQuery = strictObject({
   days: z.coerce.number().int().min(1).max(30).default(7),
 });
+export const metricsBreakdownQuery = strictObject({
+  by: z.enum(["location", "category", "institution"]).default("institution"),
+  range: z.enum(["7d", "30d", "90d"]).default("30d"),
+});
 export const objectIdParam = z
   .string()
   .regex(/^[a-f\d]{24}$/i, "Invalid ID format");
@@ -22,6 +26,7 @@ export const schemas = {
   metricsRangeQuery,
   metricsTopCompaniesQuery,
   metricsExpiringListingsQuery,
+  metricsBreakdownQuery,
   register: strictObject({
     firstName: z.string().trim().min(1).max(80),
     lastName: z.string().trim().min(1).max(80),
@@ -37,7 +42,8 @@ export const schemas = {
     phone: z.string().optional(),
     bio: z.string().optional(),
     address: z.string().optional(),
-    institution: z.string().optional(),
+    institution: z.string().trim().max(200).optional(),
+    institutionId: z.string().regex(/^[0-9a-fA-F]{24}$/).optional(),
     matricNumber: z.string().optional(),
     faculty: z.string().optional(),
     department: z.string().optional(),
@@ -58,6 +64,15 @@ export const schemas = {
     preferredLocations: z.array(z.string()).optional(),
     skills: z.array(z.string()).optional(),
     profilePictureUrl: z.string().optional(),
+  }),
+  institutionProposal: strictObject({
+    institution: z.string().trim().min(1).max(200),
+  }),
+  institutionProposalApprove: strictObject({
+    institutionId: z.string().regex(/^[0-9a-fA-F]{24}$/).optional(),
+    name: z.string().trim().min(2).max(200).optional(),
+    shortName: z.string().trim().max(80).optional(),
+    type: z.enum(["university", "polytechnic", "college_of_education"]).optional(),
   }),
   submission: strictObject({
     type: z.enum(["url", "manual"]),
