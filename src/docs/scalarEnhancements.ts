@@ -3,6 +3,28 @@ export const scalarSidebarScript = String.raw`
 (() => {
   const rootAttribute = "data-internstack-sidebar-closed";
 
+  const markRenderedSurfaces = () => {
+    const dark = Boolean(document.querySelector(".dark-mode"));
+    document.documentElement.setAttribute("data-internstack-doc-theme", dark ? "dark" : "light");
+
+    const action = document.querySelector(".operation-action--send, .operation-action--receive")
+      ?? [...document.querySelectorAll("button")].find((element) =>
+        element.textContent?.replace(/\s+/g, " ").trim().includes("Test Request"),
+      );
+    if (action && !action.closest("[data-internstack-example]")) {
+      let surface: Element | null = action;
+      for (let depth = 0; depth < 8 && surface; depth += 1) {
+        const className = typeof surface.className === "string" ? surface.className : "";
+        if (/operation-example|examples|scalar-card|endpoints-card/i.test(className)) break;
+        surface = surface.parentElement;
+      }
+      (surface ?? action.parentElement)?.setAttribute("data-internstack-example", "");
+      if (action.textContent?.replace(/\s+/g, " ").trim().includes("Test Request")) {
+        action.setAttribute("data-internstack-test-request", "");
+      }
+    }
+  };
+
   const install = () => {
     const sidebar = document.querySelector(".t-doc__sidebar")
       ?? document.querySelector(".scalar-sidebar-items")?.closest("aside, nav");
@@ -24,9 +46,13 @@ export const scalarSidebarScript = String.raw`
     return true;
   };
 
-  const observer = new MutationObserver(() => install());
+  const observer = new MutationObserver(() => {
+    install();
+    markRenderedSurfaces();
+  });
   observer.observe(document.documentElement, { childList: true, subtree: true });
   install();
+  markRenderedSurfaces();
   window.setTimeout(() => observer.disconnect(), 30000);
 })();
 `;

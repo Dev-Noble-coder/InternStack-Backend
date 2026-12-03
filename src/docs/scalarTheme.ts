@@ -19,6 +19,7 @@ export const scalarCustomCss = `
   --internstack-scroll-thumb: rgba(0, 0, 0, 0.28);
   --internstack-scroll-thumb-hover: rgba(0, 113, 227, 0.62);
   --internstack-code-surface: #f5f5f7;
+  --internstack-code-panel: #ffffff;
   --internstack-code-ink: #1d1d1f;
   --internstack-code-muted: #6e6e73;
 }
@@ -37,6 +38,7 @@ export const scalarCustomCss = `
   --internstack-scroll-thumb: rgba(255, 255, 255, 0.32);
   --internstack-scroll-thumb-hover: rgba(41, 151, 255, 0.78);
   --internstack-code-surface: #1d1d1f;
+  --internstack-code-panel: #2c2c2e;
   --internstack-code-ink: #f5f5f7;
   --internstack-code-muted: #a1a1a6;
 }
@@ -420,21 +422,49 @@ html[data-internstack-sidebar-closed] .t-doc__sidebar {
 .scalar-code-block-pre,
 .scalar-code-block .scalar-code-copy-backdrop {
   color: var(--internstack-code-ink) !important;
-  background: var(--internstack-code-surface) !important;
+  background: var(--internstack-code-panel) !important;
 }
 
-.light-mode .scalar-app .operation-example-card,
-.light-mode .scalar-app .scalar-code-block,
-.light-mode .scalar-app .scalar-card {
+.operation-example-card,
+.operation-example-card .scalar-card {
   --scalar-card-surface: var(--internstack-code-surface);
   --scalar-card-surface-raised: #ffffff;
   background: var(--internstack-code-surface) !important;
   color: var(--scalar-color-1) !important;
 }
 
-.dark-mode .scalar-app .operation-example-card,
-.dark-mode .scalar-app .scalar-code-block,
-.dark-mode .scalar-app .scalar-card {
+html[data-internstack-doc-theme="light"] [data-internstack-example] {
+  background: #f5f5f7 !important;
+  color: #1d1d1f !important;
+  border-color: rgba(0, 0, 0, 0.12) !important;
+}
+
+html[data-internstack-doc-theme="light"] [data-internstack-example] .scalar-code-block,
+html[data-internstack-doc-theme="light"] [data-internstack-example] pre {
+  background: #ffffff !important;
+  color: #1d1d1f !important;
+}
+
+html[data-internstack-doc-theme="dark"] [data-internstack-example] {
+  background: #1d1d1f !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html[data-internstack-doc-theme="dark"] [data-internstack-example] .scalar-code-block,
+html[data-internstack-doc-theme="dark"] [data-internstack-example] pre {
+  background: #2c2c2e !important;
+  color: #f5f5f7 !important;
+}
+
+[data-internstack-hide] {
+  display: none !important;
+}
+
+.dark-mode .operation-example-card,
+.dark-mode .operation-example-card .scalar-card,
+.operation-example-card.dark-mode,
+.operation-example-card.dark-mode .scalar-card {
   --scalar-card-surface: var(--internstack-code-surface);
   --scalar-card-surface-raised: #2c2c2e;
   background: var(--internstack-code-surface) !important;
@@ -474,10 +504,26 @@ button[class*="copy"]:hover {
   opacity: 0.92;
 }
 
-.scalar-app .operation-example-card,
-.scalar-app .endpoints-card,
-.scalar-app .scalar-card {
+.operation-example-card,
+.endpoints-card,
+.scalar-card {
   border-color: var(--scalar-border-color);
+}
+
+html[data-internstack-doc-theme="light"] [data-internstack-test-request] {
+  color: #1d1d1f !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.16) !important;
+}
+
+html[data-internstack-doc-theme="dark"] [data-internstack-test-request] {
+  color: #f5f5f7 !important;
+  background: #2c2c2e !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+[data-internstack-test-request] svg {
+  color: currentColor !important;
 }
 
 pre,
