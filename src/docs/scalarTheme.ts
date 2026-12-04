@@ -22,6 +22,27 @@ export const scalarCustomCss = `
   --internstack-code-panel: #ffffff;
   --internstack-code-ink: #1d1d1f;
   --internstack-code-muted: #6e6e73;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --page-bg: #ffffff;
+  --page-surface: #f5f5f7;
+  --page-hairline: rgba(0, 0, 0, 0.08);
+  --page-primary: #1d1d1f;
+  --page-secondary: #6e6e73;
+  --page-tertiary: #86868b;
+  --page-accent: #007aff;
+  --page-muted: rgba(128, 128, 128, 0.16);
+  --page-hover: rgba(128, 128, 128, 0.14);
+  --page-pressed: rgba(128, 128, 128, 0.22);
+  --page-required: rgba(255, 159, 10, 0.16);
+  --page-success: #30d158;
+  --page-warning: #ff9f0a;
+  --page-error: #ff453f;
+  --page-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --page-fast: 120ms;
+  --page-standard: 200ms;
+  --page-print-ink: #000000;
+  --page-print-bg: #ffffff;
 }
 
 .dark-mode {
@@ -41,6 +62,27 @@ export const scalarCustomCss = `
   --internstack-code-panel: #2c2c2e;
   --internstack-code-ink: #f5f5f7;
   --internstack-code-muted: #a1a1a6;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --page-bg: #1c1c1e;
+  --page-surface: #2c2c2e;
+  --page-hairline: rgba(255, 255, 255, 0.08);
+  --page-primary: #f5f5f7;
+  --page-secondary: #a1a1a6;
+  --page-tertiary: #6e6e73;
+  --page-accent: #0a84ff;
+  --page-muted: rgba(128, 128, 128, 0.16);
+  --page-hover: rgba(128, 128, 128, 0.14);
+  --page-pressed: rgba(128, 128, 128, 0.22);
+  --page-required: rgba(255, 159, 10, 0.16);
+  --page-success: #30d158;
+  --page-warning: #ff9f0a;
+  --page-error: #ff453f;
+  --page-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --page-fast: 120ms;
+  --page-standard: 200ms;
+  --page-print-ink: #000000;
+  --page-print-bg: #ffffff;
 }
 
 .light-mode {
@@ -625,6 +667,366 @@ code {
   [role="dialog"] [role="option"]:hover,
   [role="dialog"] button:hover {
     background: var(--scalar-background-2);
+  }
+}
+
+/* Page-content pass. The sidebar selectors above remain owned by the separate sidebar work. */
+main,
+.t-doc__main,
+.t-doc__content,
+.t-doc__content-container {
+  min-width: 0;
+  overflow-x: clip;
+  font-family: var(--font);
+}
+
+.t-doc__main,
+.t-doc__content,
+.t-doc__content-container {
+  box-sizing: border-box;
+  padding: 56px 48px 96px;
+}
+
+.t-doc__main {
+  display: grid;
+  grid-template-columns: minmax(0, 720px) minmax(0, 440px);
+  gap: 56px;
+  align-items: start;
+  max-width: 1216px;
+  margin: 0 auto;
+}
+
+.t-doc__content,
+.t-doc__content-container {
+  max-width: 720px;
+}
+
+.t-doc__main > :is(.request-card, .response-card, .operation-example-card, [data-internstack-example]) {
+  position: sticky;
+  top: 32px;
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+}
+
+main :is(h1, h2, h3, h4) {
+  scroll-margin-top: 24px;
+}
+
+main :is(.operation-header, .operation-card, .section-container) h1,
+main :is(.operation-header, .operation-card, .section-container) h2 {
+  max-width: 32ch;
+  margin: 6px 0 12px;
+  color: var(--page-primary);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+  letter-spacing: -0.02em;
+}
+
+main :is(p, li) {
+  max-width: 70ch;
+  color: var(--page-secondary);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+main h2 {
+  margin-top: 32px;
+  font-size: 20px;
+  line-height: 26px;
+}
+
+main h3,
+main h4 {
+  margin-top: 32px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+main a {
+  color: var(--page-accent);
+  text-decoration: none;
+  transition: color var(--page-fast) ease-out;
+}
+
+main a:hover { text-decoration: underline; }
+
+main :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  color: var(--page-primary);
+  background: var(--page-muted);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+main :is(blockquote, .callout, [role="note"]) {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--page-secondary);
+  background: var(--page-surface);
+  font-size: 14px;
+}
+
+main :is(table, .parameter-table, .field-table) {
+  width: 100%;
+  border: 0;
+  border-collapse: collapse;
+}
+
+main :is(th, td) {
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 0.5px solid var(--page-hairline);
+  text-align: left;
+}
+
+main th { color: var(--page-secondary); font-size: 11px; font-weight: 600; }
+main :is(td:first-child, th:first-child) { font-family: var(--mono); font-size: 12.5px; }
+
+main :is(.section-header, [data-section-title], [class*="section-title" i]) {
+  margin: 32px 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 0.5px solid var(--page-hairline);
+  color: var(--page-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+}
+
+main :is(.auth-required, [data-auth-required], [class*="auth-required" i]) {
+  display: inline-flex;
+  height: 22px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--page-secondary);
+  background: var(--page-muted);
+  font-size: 11px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+main :is(.copy-button, [aria-label*="copy" i], button[data-copy]) {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--page-secondary);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color var(--page-fast) ease-out, color var(--page-fast) ease-out;
+}
+
+main :is(.copy-button, [aria-label*="copy" i], button[data-copy]):hover { background: var(--page-hover); }
+main :is(.copy-button, [aria-label*="copy" i], button[data-copy]):active { background: var(--page-pressed); }
+
+main :is(.parameter-row, .property-row, .response-row, [data-parameter-row], [data-property-row], [data-response-row]) {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 0;
+  border-bottom: 0.5px solid var(--page-hairline);
+  background: transparent;
+}
+
+main :is(.parameter-row, .property-row, .response-row, [data-parameter-row], [data-property-row], [data-response-row]) > button:first-child::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-right: 1.5px solid var(--page-tertiary);
+  border-bottom: 1.5px solid var(--page-tertiary);
+  content: "";
+  transform: rotate(-45deg);
+  transition: transform var(--page-standard) var(--page-ease), border-color var(--page-fast) ease-out;
+}
+
+main :is(.parameter-row, .property-row, .response-row, [data-parameter-row], [data-property-row], [data-response-row])[aria-expanded="true"] > button:first-child::before {
+  transform: rotate(45deg);
+}
+
+main :is(.parameter-row, .property-row, .response-row, [data-parameter-row], [data-property-row], [data-response-row]) :is(.name, [class*="name" i]) {
+  color: var(--page-primary);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+main :is(.parameter-row, .property-row, .response-row, [data-parameter-row], [data-property-row], [data-response-row]) :is(.type, [class*="type" i]) {
+  color: var(--page-tertiary);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+main :is(.required, [data-required], [class*="required" i]) {
+  display: inline-flex;
+  min-height: 18px;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--page-warning);
+  background: var(--page-required);
+  font-size: 11px;
+}
+
+main :is(.default, .enum, [data-default], [data-enum]) {
+  display: inline-flex;
+  min-height: 20px;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: var(--page-secondary);
+  background: var(--page-muted);
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+main :is(.status-code, [data-status-code]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: var(--page-primary);
+  background: var(--page-muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+main :is(.status-code, [data-status-code])::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  content: "";
+  background: var(--page-accent);
+}
+
+main :is([data-status-code^="2"], .status-2xx)::before { background: var(--page-success); }
+main :is([data-status-code^="4"], .status-4xx)::before { background: var(--page-warning); }
+main :is([data-status-code^="5"], .status-5xx)::before { background: var(--page-error); }
+
+main :is(.request-card, .response-card, .operation-example-card, .scalar-card, [data-internstack-example]) {
+  border: 0.5px solid var(--page-hairline);
+  border-radius: 12px;
+  background: var(--page-surface);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+main :is(.request-card, .response-card, .operation-example-card, .scalar-card, [data-internstack-example]) :is(pre, .code, .code-block, .t-code-block) {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  overflow: auto;
+  color: var(--page-primary);
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+main .token.keyword { color: var(--scalar-code-keyword); }
+main .token.string { color: var(--scalar-code-string); }
+main .token.number { color: var(--scalar-code-number); }
+main .token.function { color: var(--scalar-code-function); }
+main .token.comment { color: var(--scalar-code-comment); }
+main .token.property { color: var(--scalar-code-property); }
+
+main :is(.test-request, [data-internstack-test-request], button[class*="test-request" i]) {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--page-bg);
+  background: var(--page-accent);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+main :is(.test-request, [data-internstack-test-request], button[class*="test-request" i]):hover { filter: brightness(1.06); }
+main :is(.test-request, [data-internstack-test-request], button[class*="test-request" i]):active { filter: brightness(0.94); }
+
+main :is(.segmented-control, .internstack-schema-segmented-control, [role="tablist"], [role="radiogroup"]) {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--page-muted);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+main :is(.segmented-control, .internstack-schema-segmented-control, [role="tablist"], [role="radiogroup"]) > :is(button, [role="tab"], [role="radio"]) {
+  min-height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--page-secondary);
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+main :is(.segmented-control, .internstack-schema-segmented-control, [role="tablist"], [role="radiogroup"]) > :is(button, [role="tab"], [role="radio"])[aria-selected="true"] {
+  color: var(--page-primary);
+  background: var(--page-surface);
+}
+
+main :is(input, select, textarea) {
+  min-height: 32px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 8px;
+  color: var(--page-primary);
+  background: var(--page-muted);
+  font-size: 13px;
+}
+
+main :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--page-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1199px) {
+  .t-doc__main { display: block; max-width: 720px; }
+  .t-doc__main > :is(.request-card, .response-card, .operation-example-card, [data-internstack-example]) {
+    position: static;
+    max-height: none;
+    margin-top: 32px;
+  }
+}
+
+@media (max-width: 768px) {
+  .t-doc__main,
+  .t-doc__content,
+  .t-doc__content-container { padding-right: 20px; padding-left: 20px; }
+}
+
+@media print {
+  .t-doc__sidebar,
+  [data-internstack-sidebar-container],
+  main :is(.test-request, [data-internstack-test-request], button[class*="test-request" i]) { display: none !important; }
+  main, .t-doc__main, .t-doc__content, .t-doc__content-container {
+    max-width: none;
+    padding: 0;
+    color: var(--page-print-ink);
+    background: var(--page-print-bg);
+  }
+  main :is(.parameter-row, .property-row, .response-row, [data-parameter-row], [data-property-row], [data-response-row]) { break-inside: avoid; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main *, main *::before, main *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 

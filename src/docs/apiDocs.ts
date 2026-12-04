@@ -9,9 +9,97 @@ export type ApiDoc = {
   failures: string;
   notes?: string;
   technical?: string;
+  successExamples?: Record<string, { summary: string; description?: string; value: unknown }>;
+  errors?: Array<{
+    status: string;
+    description: string;
+    code: string;
+    message: string;
+    fix: string;
+    example: unknown;
+    headers?: Record<string, unknown>;
+  }>;
 };
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
+
+const adminMetricsNotes = "Range windows use Africa/Lagos. Admin metric responses are cached for five minutes and invalidated when an admin changes an application, confirms a placement, or approves or rejects a submission.";
+const placementNotes = "Placements count only applications where status is accepted and placement.confirmed is true.";
+const studentMetricsNotes = "Student metrics are not cached.";
+
+const adminMetricsErrors: NonNullable<ApiDoc["errors"]> = [
+  {
+    status: "400",
+    description: "The query parameters failed validation.",
+    code: "VALIDATION_ERROR",
+    message: "Request validation failed",
+    fix: "Correct the listed fields and submit the request again.",
+    example: {
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Request validation failed",
+        fix: "Correct the listed fields and submit the request again.",
+        details: [{ path: "range", message: "Range must be one of: 7d, 30d, 90d.", fix: "Choose one of the accepted range values.", code: "invalid_value" }],
+      },
+    },
+  },
+  {
+    status: "401",
+    description: "No valid access-token cookie was provided.",
+    code: "UNAUTHENTICATED",
+    message: "Authentication required",
+    fix: "Sign in again, then retry the request.",
+    example: { error: { code: "UNAUTHENTICATED", message: "Authentication required", fix: "Sign in again, then retry the request." } },
+  },
+  {
+    status: "403",
+    description: "The authenticated account is inactive.",
+    code: "ACCOUNT_INACTIVE",
+    message: "This account is not active",
+    fix: "Reactivate the account, then sign in again.",
+    example: { error: { code: "ACCOUNT_INACTIVE", message: "This account is not active", fix: "Reactivate the account, then sign in again." } },
+  },
+  {
+    status: "403",
+    description: "The authenticated user does not have an admin role.",
+    code: "FORBIDDEN",
+    message: "Forbidden",
+    fix: "Use an account with the required permission for this request.",
+    example: { error: { code: "FORBIDDEN", message: "Forbidden", fix: "Use an account with the required permission for this request." } },
+  },
+  {
+    status: "408",
+    description: "The request exceeded the server timeout.",
+    code: "REQUEST_TIMEOUT",
+    message: "The request took too long to complete.",
+    fix: "Check the connection and retry the request.",
+    example: { error: { code: "REQUEST_TIMEOUT", message: "The request took too long to complete.", fix: "Check the connection and retry the request." } },
+  },
+  {
+    status: "429",
+    description: "The global per-IP rate limit was exceeded. The response includes a Retry-After header in seconds.",
+    code: "RATE_LIMITED",
+    message: "Too many requests",
+    fix: "Wait briefly, then retry after the allowed interval.",
+    example: { error: { code: "RATE_LIMITED", message: "Too many requests", fix: "Wait briefly, then retry after the allowed interval." } },
+    headers: { "Retry-After": { description: "Seconds until another request is allowed.", schema: { type: "integer", minimum: 0 }, example: 60 } },
+  },
+  {
+    status: "500",
+    description: "An unexpected server error occurred.",
+    code: "INTERNAL_ERROR",
+    message: "We could not complete the request.",
+    fix: "Try again later. If the problem continues, contact support.",
+    example: { error: { code: "INTERNAL_ERROR", message: "We could not complete the request.", fix: "Try again later. If the problem continues, contact support." } },
+  },
+];
+
+const studentMetricsErrors = adminMetricsErrors.filter((error) => error.status !== "400").map((error) => ({
+  ...error,
+  description: error.status === "403" && error.code === "FORBIDDEN"
+    ? "The authenticated user does not have the student role."
+    : error.description,
+}));
 
 export const apiDocs: ApiDoc[] = [
   { group: "System", method: "GET", path: "/health", access: "Public", summary: "Check that the HTTP server is alive.", success: json({ status: "ok" }), failures: "No documented error response.", technical: "This is a liveness check. It returns { status: \"ok\" } once Express is handling requests. It does not query MongoDB, Redis, the extraction worker, or the WebSocket server." },
@@ -20,7 +108,7 @@ export const apiDocs: ApiDoc[] = [
   { group: "Authentication", method: "POST", path: "/api/auth/register", access: "Public", summary: "Create a student account.", body: json({ firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", password: "password123", role: "student" }), success: json({ user: { _id: "665f2c9e8f1a2b3c4d5e6f70", firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", role: "student", isVerified: false } }), failures: "400 validation error; 409 duplicate account; 429 rate limit.", notes: "If provided, role must be student. Administrative accounts are created through invitations." },
   { group: "Authentication", method: "POST", path: "/api/auth/verify-email", access: "Public", summary: "Verify an email address with its six-digit code.", body: json({ email: "ada@example.com", code: "123456" }), success: "200 verification result", failures: "400 validation or invalid code; 429 rate limit." },
   { group: "Authentication", method: "POST", path: "/api/auth/resend-verification", access: "Public", summary: "Send another email verification code.", body: json({ email: "ada@example.com" }), success: "200 resend result", failures: "400 validation; 404 account not found; 429 rate limit." },
-  { group: "Authentication", method: "POST", path: "/api/auth/login", access: "Public", summary: "Authenticate a user and set access cookies.", body: json({ email: "ada@example.com", password: "password123" }), success: "200 authenticated user", failures: "400 validation; 401 invalid credentials; 429 rate limit.", technical: "On success, the server sets httpOnly access_token and refresh_token cookies. Browser clients must send credentials on later requests." },
+  { group: "Authentication", method: "POST", path: "/api/auth/login", access: "Public", summary: "Authenticate a user and set access cookies.", body: json({ email: "ada@example.com", password: "password123" }), success: "200 authenticated user", failures: "400 validation; 401 invalid credentials; 429 rate limit.", technical: "The response sets HTTP-only access_token and refresh_token cookies. Browser clients must send credentials with requests: use withCredentials: true in Axios or credentials: \"include\" with fetch. Setting a Cookie header by hand works only from server-side clients or curl." },
   { group: "Authentication", method: "POST", path: "/api/auth/refresh", access: "Refresh cookie", summary: "Rotate the refresh session and issue a new access token.", success: "200 refreshed session", failures: "401 missing or invalid refresh session." },
   { group: "Authentication", method: "POST", path: "/api/auth/accept-invitation", access: "Public", summary: "Accept an admin invitation and create the invited account.", body: json({ token: "invitation-token", firstName: "Ada", lastName: "Lovelace", password: "password123", confirmPassword: "password123" }), success: "201 created invited user", failures: "400 validation or expired invitation; 409 invitation already used." },
   { group: "Authentication", method: "GET", path: "/api/auth/me", access: "Authenticated", summary: "Return the current authenticated user.", success: json({ user: { _id: "665f2c9e8f1a2b3c4d5e6f70", firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", role: "student", isVerified: true } }), failures: "401 authentication required." },
@@ -31,11 +119,11 @@ export const apiDocs: ApiDoc[] = [
   { group: "Listings", method: "GET", path: "/api/listings/:id", access: "Public", summary: "Get one internship listing.", success: "200 listing object", failures: "400 invalid ID; 404 listing not found." },
   { group: "Applications", method: "POST", path: "/api/applications", access: "Student + CSRF", summary: "Apply to an internship listing.", body: json({ listingId: "64f000000000000000000000" }), success: json({ success: true, data: { _id: "665f2d1a8f1a2b3c4d5e6f71", studentId: "665f2c9e8f1a2b3c4d5e6f70", listingId: "64f000000000000000000000", companyId: "64f000000000000000000001", status: "applied", cvSnapshot: { url: "https://cdn.example.com/cv/ada-lovelace.pdf", filename: "ada-lovelace.pdf" }, appliedAt: "2026-09-25T10:30:00.000Z" } }), failures: "400 validation; 401 authentication; 403 CSRF or role failure; 404 listing not found; 409 application rule conflict." },
   { group: "Student", method: "GET", path: "/api/student/profile", access: "Student", summary: "Get the current student profile.", success: "200 profile object", failures: "401 authentication; 403 student role required." },
-  { group: "Student", method: "GET", path: "/api/student/institutions", access: "Student", summary: "Search the active institution catalog.", success: "200 institution collection", failures: "401 authentication; 403 student role required.", notes: "Use the optional search query for a case-insensitive name, short-name, or alias search. Results are limited to 50 active institutions." },
-  { group: "Student", method: "POST", path: "/api/student/institutions/proposals", access: "Student + CSRF", summary: "Submit an institution not found in the catalog for admin review.", body: json({ institution: "Example University" }), success: "200 proposal result", failures: "400 validation; 403 CSRF or student role failure." },
+  { group: "Student · Institutions", method: "GET", path: "/api/student/institutions", access: "Student", summary: "Search institution catalog", success: "200 institution collection", failures: "401 authentication; 403 student role required.", notes: "Use the optional search query for a case-insensitive name, short-name, or alias search. Results are limited to 50 active institutions." },
+  { group: "Student · Institutions", method: "POST", path: "/api/student/institutions/proposals", access: "Student + CSRF", summary: "Propose an institution", body: json({ institution: "Example University" }), success: "200 proposal result", failures: "400 validation; 403 CSRF or student role failure." },
   { group: "Student", method: "PUT", path: "/api/student/profile", access: "Student + CSRF", summary: "Update the current student profile.", body: json({ institutionId: "665f2c9e8f1a2b3c4d5e6f70", skills: ["TypeScript", "MongoDB"], level: "400L", internshipType: "SIWES" }), success: "200 updated profile", failures: "400 validation; 403 CSRF or role failure.", notes: "Select a catalog institution with institutionId, or send institution as free text for an Other proposal. level accepts 100L, 200L, 300L, 400L, 500L, HND1, HND2, or Other. internshipType accepts SIWES, Industrial Training, General Internship, School Internship, or Other." },
   { group: "Student", method: "GET", path: "/api/student/dashboard", access: "Student", summary: "Get dashboard data for the current student.", success: "200 dashboard data", failures: "401 authentication; 403 student role required." },
-  { group: "Student", method: "GET", path: "/api/student/metrics", access: "Student", summary: "Get uncached metrics for the current student.", success: "200 student metrics object; see dashboard-metrics-contract.md", failures: "401 authentication; 403 student role required." },
+  { group: "Student · Metrics", method: "GET", path: "/api/student/metrics", access: "Student", summary: "Student metrics", success: "200 student metrics object; see dashboard-metrics-contract.md", failures: "See the documented error responses.", notes: `${studentMetricsNotes} Range windows use Africa/Lagos.`, errors: studentMetricsErrors },
   { group: "Student", method: "GET", path: "/api/student/applications", access: "Student", summary: "List the current student’s applications.", success: "200 application collection", failures: "401 authentication; 403 student role required." },
   { group: "Student", method: "GET", path: "/api/student/applications/:id", access: "Student", summary: "Get one application belonging to the student.", success: "200 application object", failures: "400 invalid ID; 404 application not found." },
   { group: "Student", method: "DELETE", path: "/api/student/applications/:id", access: "Student + CSRF", summary: "Withdraw an eligible application.", success: "200 withdrawal result", failures: "400 invalid ID; 403 CSRF or role failure; 404 not found; 409 withdrawal rule conflict." },
@@ -47,16 +135,20 @@ export const apiDocs: ApiDoc[] = [
   { group: "Notifications", method: "GET", path: "/api/notifications/unread-count", access: "Authenticated", summary: "Get the current unread notification count.", success: json({ success: true, data: { count: 0 } }), failures: "401 authentication required." },
   { group: "Notifications", method: "PATCH", path: "/api/notifications/read-all", access: "Authenticated + CSRF", summary: "Mark all notifications as read.", success: "200 update result", failures: "401 authentication; 403 CSRF failure." },
   { group: "Notifications", method: "PATCH", path: "/api/notifications/:id/read", access: "Authenticated + CSRF", summary: "Mark one notification as read.", success: "200 update result", failures: "401 authentication; 403 CSRF failure; 404 not found." },
-  { group: "Admin", method: "GET", path: "/api/admin/dashboard", access: "Admin/Super Admin", summary: "Get administrative dashboard data.", success: "200 dashboard data", failures: "401 authentication; 403 admin role required." },
-  { group: "Admin", method: "GET", path: "/api/admin/metrics/pipeline", access: "Admin/Super Admin", summary: "Get application, submission, and listing pipeline metrics.", success: "200 pipeline metrics object; see dashboard-metrics-contract.md", failures: "400 invalid range; 401 authentication; 403 admin role required.", notes: "range accepts 7d, 30d, or 90d and defaults to 30d." },
-  { group: "Admin", method: "GET", path: "/api/admin/metrics/overview", access: "Admin/Super Admin", summary: "Get Lagos-aligned overview totals, deltas, and daily series.", success: "200 overview metrics object; see dashboard-metrics-contract.md", failures: "400 invalid range; 401 authentication; 403 admin role required.", notes: "range accepts 7d, 30d, or 90d and defaults to 30d." },
-  { group: "Admin", method: "GET", path: "/api/admin/metrics/review-speed", access: "Admin/Super Admin", summary: "Get application and submission review-speed percentiles.", success: json({ success: true, data: { applicationToReviewHours: { median: 18.5, p90: 42.1 }, reviewToDecisionHours: { median: 9, p90: 20.5 }, submissionToApprovalHours: { median: 6, p90: 14.4 }, awaitingReviewOver48h: 5, slaHours: 48, missingResponseCount: 2 } }), failures: "400 invalid range; 401 authentication; 403 admin role required.", notes: "range accepts 7d, 30d, or 90d and defaults to 30d." },
-  { group: "Admin", method: "GET", path: "/api/admin/metrics/top-companies", access: "Admin/Super Admin", summary: "Rank companies by applications and placements.", success: json({ success: true, data: [{ companyId: "665f305a8f1a2b3c4d5e6f70", name: "Example Labs", logo: null, openListings: 3, applications: 12, placements: 4 }] }), failures: "400 invalid range or limit; 401 authentication; 403 admin role required.", notes: "range accepts 7d, 30d, or 90d and defaults to 30d. limit is 1-20 and defaults to 5." },
-  { group: "Admin", method: "GET", path: "/api/admin/metrics/expiring-listings", access: "Admin/Super Admin", summary: "List published listings expiring in the requested window.", success: json({ success: true, data: [{ listingId: "665f305a8f1a2b3c4d5e6f71", title: "Frontend Intern", companyName: "Example Labs", deadline: "2026-12-08", applications: 6 }] }), failures: "400 invalid days; 401 authentication; 403 admin role required.", notes: "days is 1-30 and defaults to 7." },
-  { group: "Admin", method: "GET", path: "/api/admin/metrics/breakdown", access: "Admin/Super Admin", summary: "Group applications and placements by location, category, or institution.", success: json({ success: true, data: [{ key: "Lagos", applications: 512, placements: 31 }] }), failures: "400 validation; 401 authentication; 403 admin role required.", notes: "by accepts location, category, or institution; range accepts 7d, 30d, or 90d and defaults to institution/30d. The response keeps the top eight groups and rolls the remainder into Other." },
-  { group: "Admin", method: "GET", path: "/api/admin/institution-proposals", access: "Admin/Super Admin", summary: "List pending student institution proposals.", success: "200 proposal collection", failures: "401 authentication; 403 admin role required." },
-  { group: "Admin", method: "PATCH", path: "/api/admin/institution-proposals/:id/approve", access: "Admin/Super Admin + CSRF", summary: "Approve a proposed institution and link its student profile.", body: json({ name: "Example University", shortName: "EU", type: "university" }), success: "200 approved proposal", failures: "400 validation; 403 CSRF or role failure; 404 pending proposal not found." },
-  { group: "Admin", method: "PATCH", path: "/api/admin/institution-proposals/:id/reject", access: "Admin/Super Admin + CSRF", summary: "Reject a proposed institution.", success: "200 rejected proposal", failures: "403 CSRF or role failure; 404 pending proposal not found." },
+  { group: "Admin · Dashboard", method: "GET", path: "/api/admin/dashboard", access: "Admin/Super Admin", summary: "Admin dashboard", success: "200 dashboard data", failures: "401 authentication; 403 admin role required." },
+  { group: "Admin · Metrics", method: "GET", path: "/api/admin/metrics/pipeline", access: "Admin/Super Admin", summary: "Pipeline metrics", success: "200 pipeline metrics object; see dashboard-metrics-contract.md", failures: "See the documented error responses.", notes: `${adminMetricsNotes} ${placementNotes}`, errors: adminMetricsErrors },
+  { group: "Admin · Metrics", method: "GET", path: "/api/admin/metrics/overview", access: "Admin/Super Admin", summary: "Overview metrics", success: "200 overview metrics object; see dashboard-metrics-contract.md", failures: "See the documented error responses.", notes: `${adminMetricsNotes} ${placementNotes}`, errors: adminMetricsErrors },
+  { group: "Admin · Metrics", method: "GET", path: "/api/admin/metrics/review-speed", access: "Admin/Super Admin", summary: "Review-speed metrics", success: json({ success: true, data: { applicationToReviewHours: { median: 18.5, p90: 42.1 }, reviewToDecisionHours: { median: 9, p90: 20.5 }, submissionToApprovalHours: { median: 6, p90: 14.4 }, awaitingReviewOver48h: 5, slaHours: 48, missingResponseCount: 2 } }), failures: "See the documented error responses.", notes: `${adminMetricsNotes} The response includes slaHours and missingResponseCount.`, errors: adminMetricsErrors },
+  { group: "Admin · Metrics", method: "GET", path: "/api/admin/metrics/top-companies", access: "Admin/Super Admin", summary: "Top-company metrics", success: json({ success: true, data: [{ companyId: "665f305a8f1a2b3c4d5e6f70", name: "Example Labs", logo: null, openListings: 3, applications: 12, placements: 4 }] }), failures: "See the documented error responses.", notes: `${adminMetricsNotes} ${placementNotes}`, errors: adminMetricsErrors },
+  { group: "Admin · Metrics", method: "GET", path: "/api/admin/metrics/expiring-listings", access: "Admin/Super Admin", summary: "Expiring-listing metrics", success: json({ success: true, data: [{ listingId: "665f305a8f1a2b3c4d5e6f71", title: "Frontend Intern", companyName: "Example Labs", deadline: "2026-12-08", applications: 6 }] }), failures: "See the documented error responses.", notes: `${adminMetricsNotes} Expiry dates are grouped using Africa/Lagos calendar days.`, errors: adminMetricsErrors },
+  { group: "Admin · Metrics", method: "GET", path: "/api/admin/metrics/breakdown", access: "Admin/Super Admin", summary: "Metrics breakdown", success: "200 breakdown rows", failures: "See the documented error responses.", notes: `${adminMetricsNotes} ${placementNotes} The response keeps the top eight groups and rolls the remainder into Other.`, successExamples: {
+    institution: { summary: "Default institution breakdown", value: { success: true, data: [{ key: "University of Lagos", applications: 42, placements: 5 }, { key: "Other", applications: 18, placements: 1 }] } },
+    location: { summary: "Location breakdown", value: { success: true, data: [{ key: "Lagos", applications: 512, placements: 31 }, { key: "Other", applications: 24, placements: 2 }] } },
+    category: { summary: "Category breakdown", value: { success: true, data: [{ key: "Software Development", applications: 120, placements: 12 }, { key: "Other", applications: 36, placements: 4 }] } },
+  }, errors: adminMetricsErrors },
+  { group: "Admin · Institutions", method: "GET", path: "/api/admin/institution-proposals", access: "Admin/Super Admin", summary: "List institution proposals", success: "200 proposal collection", failures: "401 authentication; 403 admin role required." },
+  { group: "Admin · Institutions", method: "PATCH", path: "/api/admin/institution-proposals/:id/approve", access: "Admin/Super Admin + CSRF", summary: "Approve institution proposal", body: json({ name: "Example University", shortName: "EU", type: "university" }), success: "200 approved proposal", failures: "400 validation; 403 CSRF or role failure; 404 pending proposal not found." },
+  { group: "Admin · Institutions", method: "PATCH", path: "/api/admin/institution-proposals/:id/reject", access: "Admin/Super Admin + CSRF", summary: "Reject institution proposal", success: "200 rejected proposal", failures: "403 CSRF or role failure; 404 pending proposal not found." },
   { group: "Admin", method: "GET", path: "/api/admin/users", access: "Admin/Super Admin", summary: "List users.", success: "200 user collection", failures: "401 authentication; 403 admin role required." },
   { group: "Admin", method: "GET", path: "/api/admin/users/:id", access: "Admin/Super Admin", summary: "Get one user.", success: "200 user object", failures: "400 invalid ID; 404 user not found." },
   { group: "Admin", method: "PATCH", path: "/api/admin/users/:id/suspend", access: "Admin/Super Admin + CSRF", summary: "Suspend a user account.", body: json({ reason: "Policy violation" }), success: "200 suspended user", failures: "400 validation; 403 CSRF or role failure; 404 user not found." },

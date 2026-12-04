@@ -37,6 +37,50 @@ export const scalarSidebarScript = String.raw`
     }
   };
 
+  const decoratePageContent = () => {
+    for (const button of document.querySelectorAll("main button")) {
+      if (!/copy\s+as\s+markdown/i.test(button.textContent ?? "") || button.hasAttribute("data-internstack-copy-bound")) continue;
+      button.setAttribute("data-internstack-copy-bound", "");
+      button.addEventListener("click", () => {
+        const original = button.innerHTML;
+        button.innerHTML = '<span aria-hidden="true">✓</span><span>Copied</span>';
+        window.setTimeout(() => { button.innerHTML = original; }, 1500);
+      });
+    }
+
+    for (const toggle of document.querySelectorAll("main button")) {
+      if (!/^show\s+schema$/i.test(toggle.textContent?.replace(/\s+/g, " ").trim() ?? "")
+        || toggle.hasAttribute("data-internstack-schema-toggle")) continue;
+      toggle.setAttribute("data-internstack-schema-toggle", "");
+      const wrapper = document.createElement("div");
+      wrapper.className = "internstack-schema-segmented-control";
+      wrapper.setAttribute("role", "tablist");
+      const example = document.createElement("button");
+      const schema = document.createElement("button");
+      example.type = schema.type = "button";
+      example.textContent = "Example";
+      schema.textContent = "Schema";
+      example.setAttribute("role", "tab");
+      schema.setAttribute("role", "tab");
+      const sync = () => {
+        const active = toggle.getAttribute("aria-pressed") === "true" || toggle.getAttribute("data-active") === "true";
+        example.setAttribute("aria-selected", String(!active));
+        schema.setAttribute("aria-selected", String(active));
+      };
+      example.addEventListener("click", () => { if (toggle.getAttribute("aria-pressed") === "true") toggle.click(); sync(); });
+      schema.addEventListener("click", () => { if (toggle.getAttribute("aria-pressed") !== "true") toggle.click(); sync(); });
+      wrapper.append(example, schema);
+      toggle.before(wrapper);
+      toggle.hidden = true;
+      sync();
+    }
+
+    for (const block of document.querySelectorAll("main pre, main .code-block, main .t-code-block")) {
+      const url = block.textContent?.match(/https?:\/\/[^\s"']+/)?.[0];
+      if (url && !block.hasAttribute("title")) block.setAttribute("title", url);
+    }
+  };
+
   const install = () => {
     const sidebar = document.querySelector(".t-doc__sidebar")
       ?? document.querySelector(".scalar-sidebar-items")?.closest("aside, nav");
@@ -61,10 +105,12 @@ export const scalarSidebarScript = String.raw`
   const observer = new MutationObserver(() => {
     install();
     markRenderedSurfaces();
+    decoratePageContent();
   });
   observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   install();
   markRenderedSurfaces();
+  decoratePageContent();
   window.setTimeout(() => observer.disconnect(), 30000);
 })();
 `;

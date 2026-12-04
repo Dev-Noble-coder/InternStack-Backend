@@ -188,6 +188,7 @@ const schemas: Record<string, OpenApiRecord> = {
   ReviewSpeedMetrics: { type: "object", properties: { applicationToReviewHours: { type: "object", additionalProperties: true }, reviewToDecisionHours: { type: "object", additionalProperties: true }, submissionToApprovalHours: { type: "object", additionalProperties: true }, awaitingReviewOver48h: { type: "integer" }, slaHours: { type: "number" }, missingResponseCount: { type: "integer" } } },
   TopCompany: { type: "object", properties: { companyId: id, name: { type: "string" }, logo: { type: ["string", "null"] }, openListings: { type: "integer" }, applications: { type: "integer" }, placements: { type: "integer" } } },
   ExpiringListing: { type: "object", properties: { listingId: id, title: { type: "string" }, companyName: { type: ["string", "null"] }, deadline: { type: "string", format: "date" }, applications: { type: "integer" } } },
+  BreakdownRow: { type: "object", required: ["key", "applications", "placements"], properties: { key: { type: "string" }, applications: { type: "integer", minimum: 0 }, placements: { type: "integer", minimum: 0 } } },
   StudentMetrics: { type: "object", properties: { activity: arrayOf({ type: "object", properties: { week: { type: "string", format: "date" }, applications: { type: "integer" }, responses: { type: "integer" } } }), responseRate: { type: ["number", "null"] }, medianResponseDays: { type: ["number", "null"] }, matchingListings: { type: ["integer", "null"] }, deadlinesThisWeek: { type: "integer" }, profileChecklist: arrayOf({ type: "object", properties: { key: { type: "string" }, label: { type: "string" }, done: { type: "boolean" } } }) } },
   AdminDashboard: { type: "object", properties: { stats: { type: "object", additionalProperties: { type: "integer" } }, recentUsers: arrayOf(ref("User")), recentApplications: arrayOf(ref("Application")), notifications: { type: "object", properties: { unreadCount: { type: "integer" } } }, pendingSubmissions: { type: "integer" } } },
   StudentDashboard: { type: "object", properties: { profile: { type: "object", additionalProperties: true }, applications: { type: "object", properties: { active: { type: "integer" }, total: { type: "integer" } } }, suggestedListings: arrayOf(ref("Listing")), notifications: { type: "object", properties: { unreadCount: { type: "integer" } } } } },
@@ -236,7 +237,7 @@ const responseSchemas: Record<string, OpenApiRecord> = {
   "GET /api/admin/metrics/review-speed": envelope(ref("ReviewSpeedMetrics")),
   "GET /api/admin/metrics/top-companies": envelope(arrayOf(ref("TopCompany"))),
   "GET /api/admin/metrics/expiring-listings": envelope(arrayOf(ref("ExpiringListing"))),
-  "GET /api/admin/metrics/breakdown": envelope(arrayOf({ type: "object", properties: { key: { type: "string" }, applications: { type: "integer" }, placements: { type: "integer" } } })),
+  "GET /api/admin/metrics/breakdown": envelope(arrayOf(ref("BreakdownRow"))),
   "GET /api/admin/institution-proposals": envelope(arrayOf(ref("InstitutionProposal"))),
   "PATCH /api/admin/institution-proposals/:id/approve": envelope(ref("InstitutionProposal")),
   "PATCH /api/admin/institution-proposals/:id/reject": envelope(ref("InstitutionProposal")),
@@ -301,12 +302,12 @@ const queryParameters: Record<string, OpenApiRecord[]> = {
   "/api/admin/audit-logs": [...pageParams(), { name: "action", in: "query", schema: { type: "string" } }, { name: "performedBy", in: "query", schema: id }, { name: "performedById", in: "query", schema: id }, { name: "targetType", in: "query", schema: { enum: ["Application", "User", "Listing", "Company", "Invitation", "Submission"] } }, { name: "targetId", in: "query", schema: id }, { name: "from", in: "query", schema: dateTime }, { name: "to", in: "query", schema: dateTime }],
   "/api/admin/invitations": [...pageParams(), { name: "status", in: "query", schema: { enum: ["pending", "accepted", "expired", "revoked"] } }],
   "/api/logs": [{ name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } }, { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 50 } }],
-  "/api/admin/metrics/pipeline": [{ name: "range", in: "query", schema: { enum: ["7d", "30d", "90d"], default: "30d" } }],
-  "/api/admin/metrics/overview": [{ name: "range", in: "query", schema: { enum: ["7d", "30d", "90d"], default: "30d" } }],
-  "/api/admin/metrics/review-speed": [{ name: "range", in: "query", schema: { enum: ["7d", "30d", "90d"], default: "30d" } }],
-  "/api/admin/metrics/top-companies": [{ name: "range", in: "query", schema: { enum: ["7d", "30d", "90d"], default: "30d" } }, { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 20, default: 5 } }],
-  "/api/admin/metrics/expiring-listings": [{ name: "days", in: "query", schema: { type: "integer", minimum: 1, maximum: 30, default: 7 } }],
-  "/api/admin/metrics/breakdown": [{ name: "by", in: "query", schema: { enum: ["location", "category", "institution"], default: "institution" } }, { name: "range", in: "query", schema: { enum: ["7d", "30d", "90d"], default: "30d" } }],
+  "/api/admin/metrics/pipeline": [{ name: "range", in: "query", required: false, description: "Select the Lagos-time window.", schema: { type: "string", enum: ["7d", "30d", "90d"], default: "30d" } }],
+  "/api/admin/metrics/overview": [{ name: "range", in: "query", required: false, description: "Select the Lagos-time window.", schema: { type: "string", enum: ["7d", "30d", "90d"], default: "30d" } }],
+  "/api/admin/metrics/review-speed": [{ name: "range", in: "query", required: false, description: "Select the Lagos-time window.", schema: { type: "string", enum: ["7d", "30d", "90d"], default: "30d" } }],
+  "/api/admin/metrics/top-companies": [{ name: "range", in: "query", required: false, description: "Select the Lagos-time window.", schema: { type: "string", enum: ["7d", "30d", "90d"], default: "30d" } }, { name: "limit", in: "query", required: false, description: "Set the number of companies to return.", schema: { type: "integer", minimum: 1, maximum: 20, default: 5 } }],
+  "/api/admin/metrics/expiring-listings": [{ name: "days", in: "query", required: false, description: "Set the Lagos-time expiry window in days.", schema: { type: "integer", minimum: 1, maximum: 30, default: 7 } }],
+  "/api/admin/metrics/breakdown": [{ name: "by", in: "query", required: false, description: "Group results by `location`, `category`, or `institution`.", schema: { type: "string", enum: ["location", "category", "institution"], default: "institution" } }, { name: "range", in: "query", required: false, description: "Select the Lagos-time window.", schema: { type: "string", enum: ["7d", "30d", "90d"], default: "30d" } }],
 };
 
 const extraParameters: Record<string, OpenApiRecord[]> = {
@@ -317,6 +318,11 @@ function openApiPath(path: string) { return path.replace(/:([A-Za-z0-9_]+)/g, "{
 function operationId(doc: ApiDoc) { return `${doc.method.toLowerCase()}_${doc.path.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "")}`; }
 function bodyExample(doc: ApiDoc) { if (!doc.body) return undefined; try { return JSON.parse(doc.body) as unknown; } catch { return undefined; } }
 function successExample(doc: ApiDoc) { try { return JSON.parse(doc.success) as unknown; } catch { return undefined; } }
+function successContent(doc: ApiDoc): OpenApiRecord {
+  if (doc.successExamples) return { examples: doc.successExamples };
+  const example = successExample(doc);
+  return example === undefined ? {} : { example };
+}
 function securityFor(doc: ApiDoc) {
   const access = doc.access.toLowerCase();
   if (access.includes("public")) return undefined;
@@ -325,23 +331,40 @@ function securityFor(doc: ApiDoc) {
   return [{ accessToken: [] }];
 }
 function operationKey(doc: ApiDoc) { return `${doc.method} ${doc.path}`; }
+function groupFor(doc: ApiDoc) {
+  if (doc.group !== "Admin") return doc.group;
+  if (doc.path === "/api/admin/dashboard") return "Admin · Dashboard";
+  if (doc.path.startsWith("/api/admin/users") || doc.path.startsWith("/api/admin/students")) return "Admin · Users";
+  if (doc.path.startsWith("/api/admin/companies")) return "Admin · Companies";
+  if (doc.path.startsWith("/api/admin/listings")) return "Admin · Listings";
+  if (doc.path.startsWith("/api/admin/submissions")) return "Admin · Submissions";
+  if (doc.path.startsWith("/api/admin/applications")) return "Admin · Applications";
+  if (doc.path.startsWith("/api/admin/audit-logs")) return "Admin · Audit Logs";
+  return "Admin";
+}
 function successStatuses(doc: ApiDoc) {
   if (doc.path === "/health" || doc.path === "/ready" || doc.path === "/api/auth/csrf") return ["200"];
   if (doc.path === "/api/submissions" || doc.path === "/api/student/submissions") return ["201", "202"];
   if (["/api/auth/register", "/api/auth/accept-invitation", "/api/applications", "/api/admin/companies", "/api/admin/listings", "/api/admin/invitations"].includes(doc.path)) return ["201"];
   return ["200"];
 }
-function errorResponse(description: string): OpenApiRecord { return { description, content: { "application/json": { schema: ref("ErrorResponse") } } }; }
+function errorResponse(error: NonNullable<ApiDoc["errors"]>[number]): OpenApiRecord {
+  return {
+    description: error.description,
+    headers: error.headers,
+    content: { "application/json": { schema: ref("ErrorResponse"), examples: { [error.code]: { summary: error.code, description: error.description, value: error.example } } } },
+  };
+}
 
 function operationFor(doc: ApiDoc): OpenApiRecord {
   const key = operationKey(doc);
   const responseSchema = responseSchemas[key] ?? ref("JsonResponse");
   const operation: OpenApiRecord = {
-    tags: [doc.group], summary: doc.summary, operationId: operationId(doc),
+    tags: [groupFor(doc)], summary: doc.summary, operationId: operationId(doc),
     description: [
       `Access: ${doc.access}.`, doc.notes, doc.technical,
     ].filter(Boolean).join("\n\n"),
-    responses: Object.fromEntries(successStatuses(doc).map((status) => [status, { description: doc.success, content: { "application/json": { schema: responseSchema, ...(successExample(doc) === undefined ? {} : { example: successExample(doc) }) } } }])),
+    responses: Object.fromEntries(successStatuses(doc).map((status) => [status, { description: doc.success, content: { "application/json": { schema: responseSchema, ...successContent(doc) } } }])),
   };
   const access = doc.access.toLowerCase();
   if (access.includes("public") === false) operation.security = securityFor(doc);
@@ -353,11 +376,27 @@ function operationFor(doc: ApiDoc): OpenApiRecord {
   const requestSchema = requestSchemas[key];
   const exampleBody = bodyExample(doc);
   if (requestSchema || exampleBody !== undefined) operation.requestBody = { required: true, content: { "application/json": { schema: requestSchema ? ref(requestSchema) : { type: "object" }, ...(exampleBody === undefined ? {} : { example: exampleBody }) } } };
-  const errors = new Set(["400", "401", "403", "404", "409", "429"]);
-  for (const match of doc.failures.matchAll(/\b([45]\d{2})\b/g)) errors.add(match[1]);
-  if (doc.path === "/ready") errors.add("503");
-  if (doc.path === "/api/submissions") errors.add("503");
-  for (const status of errors) (operation.responses as OpenApiRecord)[status] = errorResponse(status === "400" ? doc.failures : "Request failed.");
+  if (doc.errors) {
+    const errorsByStatus = new Map<string, NonNullable<ApiDoc["errors"]>>();
+    for (const error of doc.errors) errorsByStatus.set(error.status, [...(errorsByStatus.get(error.status) ?? []), error]);
+    for (const [status, errors] of errorsByStatus) {
+      const first = errors[0];
+      const response = errorResponse(first);
+      const content = response.content as OpenApiRecord;
+      const jsonContent = content["application/json"] as OpenApiRecord;
+      if (errors.length > 1) {
+        jsonContent.examples = Object.fromEntries(errors.map((error) => [error.code, { summary: error.code, description: error.description, value: error.example }]));
+        response.description = "The request failed authentication or authorization.";
+      }
+      (operation.responses as OpenApiRecord)[status] = response;
+    }
+  } else {
+    const errors = new Set(["400", "401", "403", "404", "409", "429"]);
+    for (const match of doc.failures.matchAll(/\b([45]\d{2})\b/g)) errors.add(match[1]);
+    if (doc.path === "/ready") errors.add("503");
+    if (doc.path === "/api/submissions") errors.add("503");
+    for (const status of errors) (operation.responses as OpenApiRecord)[status] = { description: status === "400" ? doc.failures : "Request failed.", content: { "application/json": { schema: ref("ErrorResponse") } } };
+  }
   if (doc.path === "/ready") {
     (operation.responses as OpenApiRecord)["503"] = {
       description: "MongoDB is not ready.",
@@ -379,7 +418,7 @@ export const openApiDocument = {
   openapi: "3.1.0",
   info: { title: "InternStack API", version: "1.0.0", description: "InternStack backend API reference. Request and response schemas are aligned with the route validators and controllers. Use the dashboard metrics contract for detailed metric semantics and Lagos-time behavior." },
   servers: [{ url: "https://api.internstack.com.ng", description: "Production" }, { url: "http://localhost:4000", description: "Local development" }],
-  tags: [...new Set(apiDocs.filter((doc) => methodNames.has(doc.method)).map((doc) => doc.group))].map((name) => ({ name })),
+  tags: [...new Set(apiDocs.filter((doc) => methodNames.has(doc.method)).map(groupFor))].map((name) => ({ name })),
   paths,
   components: {
     securitySchemes: {
