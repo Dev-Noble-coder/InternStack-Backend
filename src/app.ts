@@ -39,7 +39,7 @@ const loadScalarReference = () => {
       layout: "modern",
       customCss: scalarCustomCss,
       showSidebar: true,
-      operationTitleSource: "summary",
+      operationTitleSource: "path",
       hideSearch: false,
       searchHotKey: "k",
       showDeveloperTools: "never",
