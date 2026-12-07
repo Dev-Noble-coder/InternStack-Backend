@@ -267,7 +267,7 @@ describe("admin review speed metrics", () => {
     expect(result.applicationToReviewHours).toEqual({ median: 4, p90: 6 });
     expect(result.reviewToDecisionHours).toEqual({ median: 8, p90: 8 });
     expect(result.submissionToApprovalHours).toEqual({ median: 8, p90: 8 });
-    expect(result.awaitingReviewOver48h).toBe(1);
+    expect(result.awaitingReviewOverSla).toBe(1);
     expect(result.slaHours).toBe(config.REVIEW_SLA_HOURS);
     expect(result.missingResponseCount).toBe(1);
   });
@@ -277,7 +277,7 @@ describe("admin review speed metrics", () => {
     expect(result.applicationToReviewHours).toEqual({ median: null, p90: null });
     expect(result.reviewToDecisionHours).toEqual({ median: null, p90: null });
     expect(result.submissionToApprovalHours).toEqual({ median: null, p90: null });
-    expect(result.awaitingReviewOver48h).toBe(0);
+    expect(result.awaitingReviewOverSla).toBe(0);
     expect(result.missingResponseCount).toBe(0);
   });
 });

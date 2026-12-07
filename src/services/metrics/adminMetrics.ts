@@ -264,7 +264,7 @@ export async function getAdminReviewSpeed(range: MetricsRange) {
     const { start, end } = getMetricsRangeDates(range);
     const now = new Date();
     const slaStart = new Date(now.getTime() - config.REVIEW_SLA_HOURS * 60 * 60 * 1000);
-    const [applications, submissions, awaitingReviewOver48h, missingResponseCount] =
+    const [applications, submissions, awaitingReviewOverSla, missingResponseCount] =
       await Promise.all([
         Application.find({
           appliedAt: { $gte: start, $lt: end },
@@ -326,7 +326,7 @@ export async function getAdminReviewSpeed(range: MetricsRange) {
       applicationToReviewHours: percentileSummary(applicationToReviewHours),
       reviewToDecisionHours: percentileSummary(reviewToDecisionHours),
       submissionToApprovalHours: percentileSummary(submissionToApprovalHours),
-      awaitingReviewOver48h,
+      awaitingReviewOverSla,
       slaHours: config.REVIEW_SLA_HOURS,
       missingResponseCount,
     };

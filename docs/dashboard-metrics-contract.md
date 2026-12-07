@@ -70,7 +70,7 @@ The overview placement total and series use `confirmedAt`, while the pipeline pl
 `GET /api/admin/metrics/review-speed?range=30d` accepts the same range values and default.
 
 ```json
-{"success":true,"data":{"applicationToReviewHours":{"median":18.5,"p90":42.1},"reviewToDecisionHours":{"median":9,"p90":20.5},"submissionToApprovalHours":{"median":6,"p90":14.4},"awaitingReviewOver48h":5,"slaHours":48,"missingResponseCount":2}}
+{"success":true,"data":{"applicationToReviewHours":{"median":18.5,"p90":42.1},"reviewToDecisionHours":{"median":9,"p90":20.5},"submissionToApprovalHours":{"median":6,"p90":14.4},"awaitingReviewOverSla":5,"slaHours":48,"missingResponseCount":2}}
 ```
 
 | Field | Type | Unit | Nullability |
@@ -78,11 +78,11 @@ The overview placement total and series use `confirmedAt`, while the pipeline pl
 | `applicationToReviewHours` | object | hours | object never null; `median`/`p90` null with no values |
 | `reviewToDecisionHours` | object | hours | object never null; `median`/`p90` null with no values |
 | `submissionToApprovalHours` | object | hours | object never null; `median`/`p90` null with no values |
-| `awaitingReviewOver48h` | integer | applications | never null |
+| `awaitingReviewOverSla` | integer | applications | never null |
 | `slaHours` | number | hours | never null; configured `REVIEW_SLA_HOURS` |
 | `missingResponseCount` | integer | applications | never null |
 
-Application and approved-submission timing samples are range-filtered. A response for timing is `reviewedAt ?? decidedAt`; review-to-decision requires both timestamps. Median is the middle value, averaging the two middle values for an even sample. `p90` uses nearest rank `ceil(0.9 * n)`, with values rounded to one decimal. `awaitingReviewOver48h` is named historically but uses the configured SLA: all applications with `status: "applied"` and `appliedAt` older than now minus `REVIEW_SLA_HOURS`; it is not range-filtered. `missingResponseCount` is range-filtered and counts statuses reviewed, accepted, or rejected where both `reviewedAt` and `decidedAt` are null.
+Application and approved-submission timing samples are range-filtered. A response for timing is `reviewedAt ?? decidedAt`; review-to-decision requires both timestamps. Median is the middle value, averaging the two middle values for an even sample. `p90` uses nearest rank `ceil(0.9 * n)`, with values rounded to one decimal. `awaitingReviewOverSla` counts all applications with `status: "applied"` and `appliedAt` older than now minus the configured `REVIEW_SLA_HOURS`; it is not range-filtered. `missingResponseCount` is range-filtered and counts statuses reviewed, accepted, or rejected where both `reviewedAt` and `decidedAt` are null.
 
 ## Admin top companies
 
@@ -128,7 +128,7 @@ Only published listings with `applicationDeadline >= now` and before the Lagos m
 `GET /api/student/metrics` has no query parameters and is available only to the authenticated student whose identity is in the access token. It is not cached.
 
 ```json
-{"success":true,"data":{"activity":[{"week":"2026-10-12","applications":2,"responses":1},{"week":"2026-10-19","applications":0,"responses":0},{"week":"2026-10-26","applications":1,"responses":1},{"week":"2026-11-02","applications":0,"responses":0},{"week":"2026-11-09","applications":3,"responses":1},{"week":"2026-11-16","applications":0,"responses":0},{"week":"2026-11-23","applications":2,"responses":1},{"week":"2026-11-30","applications":1,"responses":0}],"responseRate":0.67,"medianResponseDays":2.5,"matchingListings":4,"deadlinesThisWeek":2,"profileChecklist":[{"key":"cv","label":"Upload your CV","done":true},{"key":"institution","label":"Add your institution","done":true},{"key":"matricNumber","label":"Add your matric number","done":false},{"key":"department","label":"Add your department","done":true},{"key":"level","label":"Select your level","done":false},{"key":"skills","label":"Add at least 5 skills","done":true},{"key":"preferredLocations","label":"Add preferred locations","done":true},{"key":"internshipStartPeriod","label":"Set your internship start date","done":false},{"key":"internshipEndPeriod","label":"Set your internship end date","done":false},{"key":"internshipType","label":"Choose your internship type","done":true},{"key":"faculty","label":"Add your faculty","done":false},{"key":"phone","label":"Add your phone number","done":false},{"key":"address","label":"Add your address","done":false},{"key":"bio","label":"Write a short bio","done":false},{"key":"profilePictureUrl","label":"Add a profile picture","done":false}]}}
+{"success":true,"data":{"activity":[{"week":"2026-10-12","applications":2,"responses":1},{"week":"2026-10-19","applications":0,"responses":0},{"week":"2026-10-26","applications":1,"responses":1},{"week":"2026-11-02","applications":0,"responses":0},{"week":"2026-11-09","applications":3,"responses":1},{"week":"2026-11-16","applications":0,"responses":0},{"week":"2026-11-23","applications":2,"responses":1},{"week":"2026-11-30","applications":1,"responses":0}],"responseRate":0.67,"medianResponseDays":2.5,"matchingListings":4,"deadlinesThisWeek":2,"profileChecklist":[{"key":"cv","label":"Upload your CV","done":true},{"key":"institution","label":"Add your institution","done":true},{"key":"matricNumber","label":"Add your matric number","done":false},{"key":"departmentAndLevel","label":"Add your department and level","done":false},{"key":"skills","label":"Add at least 5 skills","done":true},{"key":"preferredLocations","label":"Add preferred locations","done":true},{"key":"internshipPeriod","label":"Set your internship period","done":false}]}}
 ```
 
 | Field | Type | Unit | Nullability |
@@ -140,11 +140,11 @@ Only published listings with `applicationDeadline >= now` and before the Lagos m
 | `medianResponseDays` | number | days | null when no non-withdrawn application has a response timestamp |
 | `matchingListings` | integer | published matching listings | null when the profile has neither preferred locations nor internship type |
 | `deadlinesThisWeek` | integer | matching, unapplied listings | never null |
-| `profileChecklist` | array of 15 objects | checklist | never null |
+| `profileChecklist` | array of 7 objects | checklist | never null |
 | `profileChecklist[].key`, `label` | string | identifier/text | never null |
 | `profileChecklist[].done` | boolean | completion | never null |
 
-`responseRate` uses non-withdrawn applications as denominator and statuses reviewed, accepted, or rejected as numerator; it is status-based, not timestamp-based, and rounded to two decimals. `medianResponseDays` uses the first timestamp `reviewedAt ?? decidedAt`, excludes withdrawn applications, and rounds to one decimal. Activity contains the last eight Lagos weeks including the current, partial week; each week runs from Monday 00:00 Lagos time up to, but not including, the following Monday, ascending. `activity[].responses` excludes withdrawn applications because the response aggregation filters `status: { $ne: "withdrawn" }`; it counts the first response timestamp `reviewedAt ?? decidedAt`. Matching listings use published listings matching preferred locations or internship type. `deadlinesThisWeek` counts those matches whose deadline is from now through the next Lagos seven-day window and for which the student has no non-withdrawn application. Checklist order and labels are exactly the 15 entries shown above.
+`responseRate` uses non-withdrawn applications as denominator and statuses reviewed, accepted, or rejected as numerator; it is status-based, not timestamp-based, and rounded to two decimals. `medianResponseDays` uses the first timestamp `reviewedAt ?? decidedAt`, excludes withdrawn applications, and rounds to one decimal. Activity contains the last eight Lagos weeks including the current, partial week; each week runs from Monday 00:00 Lagos time up to, but not including, the following Monday, ascending. `activity[].responses` excludes withdrawn applications because the response aggregation filters `status: { $ne: "withdrawn" }`; it counts the first response timestamp `reviewedAt ?? decidedAt`. Matching listings use published listings matching preferred locations or internship type. `deadlinesThisWeek` counts those matches whose deadline is from now through the next Lagos seven-day window and for which the student has no non-withdrawn application. The checklist has seven items: CV, institution, matric number, department and level together, at least five skills, preferred locations, and internship start and end together.
 
 ## Admin breakdown
 
@@ -174,6 +174,6 @@ The extra fields are `placementRate`, `placementAnomalies` (pipeline), `slaHours
 - `responseRate` can be null when there are no non-withdrawn applications; it is not always a 0..1 number.
 - `matchingListings` can be null when the student has no preferences.
 - Extra fields: `placementRate`, `placementAnomalies`, `slaHours`, and `missingResponseCount`.
-- `awaitingReviewOver48h` uses the configurable `slaHours` value.
+- `awaitingReviewOverSla` uses the configurable `slaHours` value.
 - A placement requires `placement.confirmed === true` and `status === "accepted"`.
 

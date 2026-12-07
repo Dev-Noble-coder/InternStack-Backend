@@ -49,9 +49,8 @@ const checks: Check[] = [];
 let summaryPrinted = false;
 
 const checklistKeys = [
-  "cv", "institution", "matricNumber", "department", "level", "skills",
-  "preferredLocations", "internshipStartPeriod", "internshipEndPeriod",
-  "internshipType", "faculty", "phone", "address", "bio", "profilePictureUrl",
+  "cv", "institution", "matricNumber", "departmentAndLevel", "skills",
+  "preferredLocations", "internshipPeriod",
 ];
 
 function printValue(value: unknown) {
@@ -287,7 +286,7 @@ async function verifyReviewSpeed(range: Range, now: Date) {
     Application.countDocuments({ status: "applied", appliedAt: { $lt: cutoff } }),
     Application.countDocuments({ appliedAt: dateRange(start, end), status: { $in: ["reviewed", "accepted", "rejected"] }, reviewedAt: null, decidedAt: null }),
   ]);
-  check(`review speed ${range}: awaiting review over SLA`, awaiting, actual.awaitingReviewOver48h);
+  check(`review speed ${range}: awaiting review over SLA`, awaiting, actual.awaitingReviewOverSla);
   check(`review speed ${range}: configured SLA hours`, config.REVIEW_SLA_HOURS, actual.slaHours);
   check(`review speed ${range}: missing response count`, missing, actual.missingResponseCount);
 }
@@ -366,10 +365,9 @@ async function selectStudents(userId?: string) {
 function independentChecklist(profile: any) {
   return [
     Boolean(profile?.cv?.url), Boolean(profile?.institution), Boolean(profile?.matricNumber),
-    Boolean(profile?.department), Boolean(profile?.level), Array.isArray(profile?.skills) && profile.skills.length >= 5,
+    Boolean(profile?.department && profile?.level), Array.isArray(profile?.skills) && profile.skills.length >= 5,
     Array.isArray(profile?.preferredLocations) && profile.preferredLocations.length > 0,
-    Boolean(profile?.internshipStartPeriod), Boolean(profile?.internshipEndPeriod), Boolean(profile?.internshipType),
-    Boolean(profile?.faculty), Boolean(profile?.phone), Boolean(profile?.address), Boolean(profile?.bio), Boolean(profile?.profilePictureUrl),
+    Boolean(profile?.internshipStartPeriod && profile?.internshipEndPeriod),
   ];
 }
 
@@ -391,11 +389,11 @@ async function verifyStudent(studentId: string) {
   check(`student ${studentId}: median response days`, percentile(responseDays).median, actual.medianResponseDays);
 
   const checklist = actual.profileChecklist;
-  check(`student ${studentId}: 15 checklist items in documented order`, checklistKeys, checklist.map((item: any) => item.key));
+  check(`student ${studentId}: 7 checklist items in documented order`, checklistKeys, checklist.map((item: any) => item.key));
   const expectedDone = independentChecklist(profile ?? {});
   check(`student ${studentId}: checklist completion flags`, expectedDone, checklist.map((item: any) => item.done));
-  const completionPercentage = Math.round((checklist.filter((item: any) => item.done).length / 15) * 100);
-  const independentlyDerived = Math.round((expectedDone.filter(Boolean).length / 15) * 100);
+  const completionPercentage = Math.round((checklist.filter((item: any) => item.done).length / 7) * 100);
+  const independentlyDerived = Math.round((expectedDone.filter(Boolean).length / 7) * 100);
   check(`student ${studentId}: checklist completion percentage`, independentlyDerived, completionPercentage);
 
   const now = new Date();

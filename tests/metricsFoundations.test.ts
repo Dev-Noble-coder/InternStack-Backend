@@ -292,28 +292,24 @@ describe("profile checklist completion", () => {
       ["cv", "Upload your CV"],
       ["institution", "Add your institution"],
       ["matricNumber", "Add your matric number"],
-      ["department", "Add your department"],
-      ["level", "Select your level"],
+      ["departmentAndLevel", "Add your department and level"],
       ["skills", "Add at least 5 skills"],
       ["preferredLocations", "Add preferred locations"],
-      ["internshipStartPeriod", "Set your internship start date"],
-      ["internshipEndPeriod", "Set your internship end date"],
-      ["internshipType", "Choose your internship type"],
-      ["faculty", "Add your faculty"],
-      ["phone", "Add your phone number"],
-      ["address", "Add your address"],
-      ["bio", "Write a short bio"],
-      ["profilePictureUrl", "Add a profile picture"],
+      ["internshipPeriod", "Set your internship period"],
     ]);
-    expect(checklist[5].done).toBe(false);
+    expect(checklist[4].done).toBe(false);
     expect(calculateCompletion(profile)).toEqual({
-      completionPercentage: 20,
+      completionPercentage: 43,
       isReadyToApply: true,
     });
     expect(calculateStudentMetricsCompletion(profile)).toBe(
       calculateCompletion(profile).completionPercentage,
     );
-    expect(buildProfileChecklist({ ...profile, skills: [...profile.skills, "five"] })[5].done).toBe(true);
+    expect(buildProfileChecklist({ ...profile, skills: [...profile.skills, "five"] })[4].done).toBe(true);
+    expect(buildProfileChecklist({ ...profile, department: "Computer Science" })[3].done).toBe(false);
+    expect(buildProfileChecklist({ ...profile, department: "Computer Science", level: "400L" })[3].done).toBe(true);
+    expect(buildProfileChecklist({ ...profile, internshipStartPeriod: "2026-01-01" })[6].done).toBe(false);
+    expect(buildProfileChecklist({ ...profile, internshipStartPeriod: "2026-01-01", internshipEndPeriod: "2026-03-31" })[6].done).toBe(true);
   });
 });
 

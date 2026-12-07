@@ -138,7 +138,7 @@ describe("student metrics", () => {
     expect(result.medianResponseDays).toBe(3);
     expect(result.matchingListings).toBe(2);
     expect(result.deadlinesThisWeek).toBe(1);
-    expect(result.profileChecklist).toHaveLength(15);
+    expect(result.profileChecklist).toHaveLength(7);
     expect(unappliedDeadline).toBeDefined();
     expect(profile).toBeDefined();
   });
