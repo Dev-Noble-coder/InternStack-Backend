@@ -42,7 +42,7 @@ export async function getAdminPipeline(range: MetricsRange) {
   const key = `admin:metrics:pipeline:${range}`;
   return metricsCache.getOrSet(key, ADMIN_METRICS_TTL_MS, async () => {
     const { start, end } = getMetricsRangeDates(range);
-    const [applicationRows, submissionRows, listingRows] = await Promise.all([
+    const [applicationRows, submissionRows, listingRows, anomalyRows] = await Promise.all([
       Application.aggregate([
         { $match: { appliedAt: { $gte: start, $lt: end } } },
         {
@@ -84,6 +84,15 @@ export async function getAdminPipeline(range: MetricsRange) {
       Listing.aggregate([
         { $group: { _id: "$status", count: { $sum: 1 } } },
       ]),
+      Application.find({
+        appliedAt: { $gte: start, $lt: end },
+        "placement.confirmed": true,
+        status: { $ne: "accepted" },
+      })
+        .sort({ appliedAt: -1, _id: -1 })
+        .limit(50)
+        .select("_id")
+        .lean(),
     ]);
 
     const applications = zeroFilled(APPLICATION_BUCKETS);
@@ -108,6 +117,7 @@ export async function getAdminPipeline(range: MetricsRange) {
       submissions,
       listings,
       placementAnomalies: anomalies,
+      placementAnomalyIds: anomalyRows.map((row) => String(row._id)),
       placementRate:
         placementDenominator === 0
           ? null

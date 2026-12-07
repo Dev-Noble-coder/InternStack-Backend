@@ -2,7 +2,13 @@ import { NextFunction, Request, Response } from "express";
 import { AuthRequest } from "../middleware/auth";
 import { Institution, InstitutionProposal } from "../models";
 import { AppError } from "../errors";
-import { approveInstitutionProposal, saveInstitutionProposal } from "../services/institutions";
+import {
+  approveInstitutionProposal,
+  mergeInstitutionProposal,
+  saveInstitutionProposal,
+  suggestedInstitutionMatches,
+} from "../services/institutions";
+import { invalidateAdminMetrics } from "../services/metrics/cache";
 
 export async function listInstitutions(request: Request, response: Response, next: NextFunction) {
   try {
@@ -33,7 +39,13 @@ export async function listProposals(_request: Request, response: Response, next:
       .populate("submittedBy", "firstName lastName email")
       .sort({ createdAt: 1 })
       .lean();
-    response.json({ success: true, data: proposals });
+    const data = await Promise.all(
+      proposals.map(async (proposal) => ({
+        ...proposal,
+        suggestedMatches: await suggestedInstitutionMatches(proposal.submittedText),
+      })),
+    );
+    response.json({ success: true, data });
   } catch (error) {
     next(error);
   }
@@ -46,6 +58,22 @@ export async function approveProposal(request: AuthRequest, response: Response, 
       request.identity!.userId,
       request.body,
     );
+    invalidateAdminMetrics();
+    response.json({ success: true, data: proposal });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function mergeProposal(request: AuthRequest, response: Response, next: NextFunction) {
+  try {
+    const proposal = await mergeInstitutionProposal(
+      String(request.params.id),
+      request.identity!.userId,
+      request.body.institutionId,
+      request.body.saveAsAlias,
+    );
+    invalidateAdminMetrics();
     response.json({ success: true, data: proposal });
   } catch (error) {
     next(error);

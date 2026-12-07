@@ -1,6 +1,6 @@
 import { Types } from "mongoose";
 import { Application, Listing, StudentProfile } from "../../models";
-import { buildProfileChecklist } from "../profile";
+import { buildProfileChecklist, calculateCompletion } from "../profile";
 import { matchingListingsFilter } from "./listingMatching";
 
 const LAGOS_TIME_ZONE = "Africa/Lagos";
@@ -9,6 +9,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
 
 type WeekCount = { week: string; count: number };
+
+export function calculateStudentMetricsCompletion(profile: any) {
+  return calculateCompletion(profile).completionPercentage;
+}
 
 function dateKey(date: Date) {
   return new Date(date.getTime() + LAGOS_OFFSET_MS).toISOString().slice(0, 10);
@@ -178,6 +182,7 @@ export async function getStudentMetrics(studentId: string) {
     return (firstResponseAt.getTime() - application.appliedAt.getTime()) / DAY_MS;
   });
   const profileChecklist = buildProfileChecklist(profile ?? {});
+  const completionPercentage = calculateStudentMetricsCompletion(profile ?? {});
   const hasPreferences = Boolean(
     profile?.preferredLocations?.length || profile?.internshipType,
   );
@@ -218,6 +223,7 @@ export async function getStudentMetrics(studentId: string) {
     medianResponseDays: median(responseDays),
     matchingListings,
     deadlinesThisWeek,
+    completionPercentage,
     profileChecklist,
   };
 }

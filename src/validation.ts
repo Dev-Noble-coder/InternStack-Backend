@@ -72,7 +72,23 @@ export const schemas = {
     institutionId: z.string().regex(/^[0-9a-fA-F]{24}$/).optional(),
     name: z.string().trim().min(2).max(200).optional(),
     shortName: z.string().trim().max(80).optional(),
+    aliases: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
     type: z.enum(["university", "polytechnic", "college_of_education"]).optional(),
+  }),
+  institutionProposalMerge: strictObject({
+    institutionId: z.string().regex(/^[0-9a-fA-F]{24}$/),
+    saveAsAlias: z.boolean().optional().default(false),
+  }),
+  categoryCreate: strictObject({
+    key: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    label: z.string().trim().min(1).max(100),
+    order: z.number().int().min(0),
+    active: z.boolean().optional().default(true),
+  }),
+  categoryUpdate: strictObject({
+    label: z.string().trim().min(1).max(100).optional(),
+    order: z.number().int().min(0).optional(),
+    active: z.boolean().optional(),
   }),
   submission: strictObject({
     type: z.enum(["url", "manual"]),
@@ -143,7 +159,7 @@ export const schemas = {
         "Other",
       ])
       .optional(),
-    category: z.string().optional(),
+    category: z.string().trim().min(1),
     startDate: z.string().datetime().optional(),
     endDate: z.string().datetime().optional(),
     applicationDeadline: z.string().datetime().optional(),
@@ -162,7 +178,7 @@ export const schemas = {
     locations: z.array(z.string()).optional(),
     workMode: z.enum(["onsite", "remote", "hybrid"]).optional(),
     internshipType: z.string().optional(),
-    category: z.string().optional(),
+    category: z.string().trim().min(1).optional(),
     startDate: z.string().datetime().optional(),
     endDate: z.string().datetime().optional(),
     applicationDeadline: z.string().datetime().optional(),
@@ -171,6 +187,7 @@ export const schemas = {
     openings: z.number().int().positive().optional(),
     applicationUrl: z.string().url().optional(),
   }),
+  listingCategory: strictObject({ category: z.string().trim().min(1) }),
   action: strictObject({
     adminNote: z.string().optional(),
     note: z.string().optional(),

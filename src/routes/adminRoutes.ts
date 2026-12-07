@@ -12,6 +12,7 @@ import {
   adminBreakdown,
 } from "../controllers/metricsController";
 import * as institutionController from "../controllers/institutionController";
+import * as categoryController from "../controllers/categoryController";
 export const createAdminRouter = () => {
   const r = Router();
   r.use(authenticate, authorize("admin", "super_admin"));
@@ -51,7 +52,14 @@ export const createAdminRouter = () => {
     validate(schemas.institutionProposalApprove),
     institutionController.approveProposal,
   );
+  r.patch(
+    "/institution-proposals/:id/merge",
+    validate(schemas.institutionProposalMerge),
+    institutionController.mergeProposal,
+  );
   r.patch("/institution-proposals/:id/reject", institutionController.rejectProposal);
+  r.post("/categories", authorize("super_admin"), validate(schemas.categoryCreate), categoryController.createCategory);
+  r.patch("/categories/:key", authorize("super_admin"), validate(schemas.categoryUpdate), categoryController.updateCategory);
   r.get("/dashboard", c.dashboard);
   r.get("/users", c.users);
   r.get("/users/:id", c.user);
@@ -68,6 +76,7 @@ export const createAdminRouter = () => {
   r.post("/listings", validate(schemas.listingCreate), c.createListing);
   r.get("/listings/:id", c.getListing);
   r.put("/listings/:id", validate(schemas.listingUpdate), c.updateListing);
+  r.patch("/listings/:id/category", validate(schemas.listingCategory), c.confirmListingCategory);
   r.patch("/listings/:id/close", validate(schemas.closeListing), c.closeListing);
   r.patch(
     "/listings/:id/expire",
@@ -92,6 +101,10 @@ export const createAdminRouter = () => {
     "/applications/:id/confirm-placement",
     validate(schemas.placement),
     c.confirmPlacement,
+  );
+  r.patch(
+    "/applications/:id/unconfirm-placement",
+    c.unconfirmPlacement,
   );
   r.patch(
     "/applications/:id/review",

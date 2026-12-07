@@ -39,18 +39,18 @@ async function main() {
       const normalized = normalizeInstitution(profile.institution ?? "");
       if (!normalized) {
         unmatched += 1;
-        if (apply) await StudentProfile.updateOne({ _id: profile._id }, { $set: { institutionSource: "other" }, $unset: { institutionId: 1 } });
+        if (apply) await StudentProfile.updateOne({ _id: profile._id }, { $set: { institutionSource: "other", institutionStatus: "pending_review" }, $unset: { institutionId: 1 } });
         continue;
       }
       const institution = matches.get(normalized);
       if (institution && !ambiguous.has(normalized)) {
         matched += 1;
-        if (apply) await StudentProfile.updateOne({ _id: profile._id }, { $set: { institutionId: institution._id, institutionSource: "catalog" } });
+        if (apply) await StudentProfile.updateOne({ _id: profile._id }, { $set: { institutionId: institution._id, institutionSource: "catalog", institutionStatus: "matched" } });
       } else {
         if (ambiguous.has(normalized)) ambiguousCount += 1;
         else unmatched += 1;
         if (apply) {
-          await StudentProfile.updateOne({ _id: profile._id }, { $set: { institutionSource: "other" }, $unset: { institutionId: 1 } });
+          await StudentProfile.updateOne({ _id: profile._id }, { $set: { institutionSource: "other", institutionStatus: "pending_review" }, $unset: { institutionId: 1 } });
           await InstitutionProposal.updateOne(
             { normalizedText: normalized, submittedBy: profile.userId, status: "pending" },
             { $setOnInsert: { submittedText: profile.institution, normalizedText: normalized, submittedBy: profile.userId, status: "pending" } },

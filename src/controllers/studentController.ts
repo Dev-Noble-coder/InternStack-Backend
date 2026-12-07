@@ -19,7 +19,12 @@ import { createUrlSubmission } from "../services/submissionService";
 import { logger } from "../logging/logger";
 import { invalidateAdminMetrics } from "../services/metrics/cache";
 import { findSuggestedListings } from "../services/metrics/listingMatching";
-import { assertActiveInstitution, saveInstitutionProposal } from "../services/institutions";
+import {
+  assertActiveInstitution,
+  institutionStatusFor,
+  resolveInstitutionText,
+  saveInstitutionProposal,
+} from "../services/institutions";
 
 const id = (request: AuthRequest) => request.identity!.userId;
 const assertId = (value: unknown) => {
@@ -82,12 +87,20 @@ export async function updateProfile(
     const unset: Record<string, 1> = {};
     if (updates.institutionId) {
       const institution = await assertActiveInstitution(updates.institutionId);
-      updates.institution = institution.name;
       updates.institutionSource = "catalog";
+      updates.institutionStatus = institutionStatusFor(institution._id, updates.institution);
     } else if (typeof updates.institution === "string" && updates.institution.trim()) {
-      updates.institutionSource = "other";
-      unset.institutionId = 1;
-      await saveInstitutionProposal(id(request), updates.institution);
+      const institution = await resolveInstitutionText(updates.institution);
+      if (institution) {
+        updates.institutionId = institution._id;
+        updates.institutionSource = "catalog";
+        updates.institutionStatus = institutionStatusFor(institution._id, updates.institution);
+      } else {
+        updates.institutionSource = "other";
+        updates.institutionStatus = institutionStatusFor(undefined, updates.institution);
+        unset.institutionId = 1;
+        await saveInstitutionProposal(id(request), updates.institution);
+      }
     }
     const update: { $set: Record<string, unknown>; $unset?: Record<string, 1> } = {
       $set: {

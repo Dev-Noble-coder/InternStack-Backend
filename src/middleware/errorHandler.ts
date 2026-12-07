@@ -54,6 +54,7 @@ function fixFor(error: AppError): string {
     ACTIVE_JOB_LIMIT: "Wait for an existing job to finish before submitting another.",
     EXTRACTION_UNAVAILABLE: "Try again shortly; the extraction service is temporarily unavailable.",
     REQUEST_TIMEOUT: "Check the connection and retry the request.",
+    PLACEMENT_CONFIRMED: "Unconfirm the placement before rejecting the application.",
   };
 
   if (fixes[error.code]) return fixes[error.code];

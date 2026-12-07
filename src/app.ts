@@ -23,6 +23,7 @@ import { createStudentRouter } from "./routes/studentRoutes";
 import { createListingRouter } from "./routes/listingRoutes";
 import { createApplicationRouter } from "./routes/applicationRoutes";
 import { createNotificationRouter } from "./routes/notificationRoutes";
+import { createCategoryRouter } from "./routes/categoryRoutes";
 import { createAdminRouter } from "./routes/adminRoutes";
 import { createInvitationRouter } from "./routes/invitationRoutes";
 import { createSubmissionRouter } from "./routes/submissionRoutes";
@@ -136,6 +137,7 @@ export function createApp(emailService: EmailService = createEmailService()) {
   app.use("/api/auth", createAuthRouter(controller, globalLimiter));
   app.use("/api/logs", createLogRouter());
   app.use("/api/student", createStudentRouter());
+  app.use("/api/categories", createCategoryRouter());
   app.use("/api/listings", createListingRouter());
   app.use("/api/applications", createApplicationRouter());
   app.use("/api/submissions", createSubmissionRouter());

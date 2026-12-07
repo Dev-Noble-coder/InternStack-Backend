@@ -1,10 +1,11 @@
 import mongoose, { Types } from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { applicationAction } from "../src/controllers/adminController";
+import { applicationAction, unconfirmPlacement } from "../src/controllers/adminController";
 import { AuthRequest } from "../src/middleware/auth";
 import { Application, AuditLog, Notification, User } from "../src/models";
 import { backfillApplicationTimestamps } from "../scripts/backfill-application-timestamps";
 import { buildProfileChecklist, calculateCompletion } from "../src/services/profile";
+import { calculateStudentMetricsCompletion } from "../src/services/metrics/studentMetrics";
 
 jest.mock("../src/services/notifications", () => {
   const actual = jest.requireActual("../src/services/notifications");
@@ -130,6 +131,72 @@ describe("application status timestamps", () => {
     expect(responseData).not.toHaveProperty("reviewedAt");
     expect(responseData).not.toHaveProperty("decidedAt");
   });
+
+  it("blocks rejection while placement is confirmed", async () => {
+    const application = await createApplication("accepted", {
+      placement: { confirmed: true },
+    });
+    const response = { json: jest.fn() } as any;
+    const next = jest.fn();
+
+    await applicationAction(
+      {
+        params: { id: application._id.toString(), action: "reject" },
+        body: {},
+        identity: { userId: new Types.ObjectId().toString(), role: "admin" },
+      } as unknown as AuthRequest,
+      response,
+      next,
+    );
+
+    expect(response.json).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 409,
+        code: "PLACEMENT_CONFIRMED",
+      }),
+    );
+    expect((await Application.findById(application._id))?.status).toBe("accepted");
+  });
+
+  it("unconfirms a placement and clears confirmation fields", async () => {
+    const application = await createApplication("accepted", {
+      placement: {
+        confirmed: true,
+        startDate: new Date("2026-10-01T00:00:00.000Z"),
+        endDate: new Date("2027-01-01T00:00:00.000Z"),
+        confirmedAt: new Date("2026-09-20T00:00:00.000Z"),
+        note: "Confirmed",
+      },
+    });
+    const response = { json: jest.fn() } as any;
+    const next = jest.fn();
+
+    await unconfirmPlacement(
+      {
+        params: { id: application._id.toString() },
+        body: {},
+        identity: { userId: new Types.ObjectId().toString(), role: "admin" },
+      } as unknown as AuthRequest,
+      response,
+      next,
+    );
+
+    expect(next).not.toHaveBeenCalled();
+    expect(response.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: true,
+        data: expect.objectContaining({ placement: { confirmed: false } }),
+      }),
+    );
+    const updated = await Application.findById(application._id);
+    expect(updated?.placement).toMatchObject({ confirmed: false });
+    expect(updated?.placement?.startDate).toBeUndefined();
+    expect(updated?.placement?.endDate).toBeUndefined();
+    expect(updated?.placement?.confirmedAt).toBeUndefined();
+    expect(updated?.placement?.note).toBeUndefined();
+    expect(await AuditLog.findOne({ targetId: application._id, action: "PLACEMENT_UNCONFIRMED" })).not.toBeNull();
+  });
 });
 
 describe("application timestamp backfill", () => {
@@ -243,6 +310,9 @@ describe("profile checklist completion", () => {
       completionPercentage: 20,
       isReadyToApply: true,
     });
+    expect(calculateStudentMetricsCompletion(profile)).toBe(
+      calculateCompletion(profile).completionPercentage,
+    );
     expect(buildProfileChecklist({ ...profile, skills: [...profile.skills, "five"] })[5].done).toBe(true);
   });
 });

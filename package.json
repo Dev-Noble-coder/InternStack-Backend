@@ -13,6 +13,8 @@
     "seed:verify:clean": "tsx scripts/seed-verify-data.ts --clean",
     "seed:institutions": "tsx scripts/seed-institutions.ts",
     "seed:institutions:prod": "tsx scripts/seed-institutions.ts --allow-production",
+    "seed:categories": "tsx scripts/seed-categories.ts",
+    "suggest:listing-categories": "tsx scripts/suggest-listing-categories.ts",
     "institutions:inventory": "tsx scripts/institutions-inventory.ts",
     "institutions:migrate": "tsx scripts/migrate-institutions.ts",
     "institutions:migrate:apply": "tsx scripts/migrate-institutions.ts --apply",

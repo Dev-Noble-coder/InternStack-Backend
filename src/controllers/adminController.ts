@@ -22,6 +22,7 @@ import { calculateVettingScore } from "../services/vetting";
 import { invalidateAdminMetrics } from "../services/metrics/cache";
 import { objectIdParam } from "../validation";
 import { logger } from "../logging/logger";
+import { assertActiveCategory } from "../services/categories";
 const tokenService = new TokenService();
 const paging = (r: Request) => {
   const page = Number(r.query.page ?? 1),
@@ -412,10 +413,11 @@ export async function createListing(
 ) {
   try {
     validateListingDates(r.body);
+    await assertActiveCategory(r.body.category);
     const company = await Company.findById(r.body.companyId);
     if (!company)
       throw new AppError(404, "Company not found", "COMPANY_NOT_FOUND");
-    const item = await Listing.create({ ...r.body, status: "published" });
+    const item = await Listing.create({ ...r.body, status: "published", categoryStatus: "confirmed" });
     invalidateAdminMetrics();
     await createAuditLog("LISTING_CREATED", actor(r), "Listing", item._id);
     s.status(201).json({ success: true, data: item });
@@ -458,11 +460,37 @@ export async function updateListing(
         "Listing is not editable",
         "LISTING_NOT_EDITABLE",
       );
+    if (!old.category && !r.body.category)
+      throw new AppError(400, "Category is required when updating an uncategorized listing.", "CATEGORY_REQUIRED");
+    if (r.body.category) await assertActiveCategory(r.body.category);
     Object.assign(old, r.body);
+    if (r.body.category) old.categoryStatus = "confirmed";
     await old.save();
     invalidateAdminMetrics();
     await createAuditLog("LISTING_UPDATED", actor(r), "Listing", old._id);
     s.json({ success: true, data: old });
+  } catch (e) {
+    n(e);
+  }
+}
+
+export async function confirmListingCategory(
+  r: AuthRequest,
+  s: Response,
+  n: NextFunction,
+) {
+  try {
+    assertId(r.params.id);
+    await assertActiveCategory(r.body.category);
+    const item = await Listing.findByIdAndUpdate(
+      r.params.id,
+      { $set: { category: r.body.category, categoryStatus: "confirmed" } },
+      { new: true, runValidators: true },
+    );
+    if (!item) throw new AppError(404, "Listing not found", "LISTING_NOT_FOUND");
+    invalidateAdminMetrics();
+    await createAuditLog("LISTING_CATEGORY_CONFIRMED", actor(r), "Listing", item._id, r.body);
+    s.json({ success: true, data: item });
   } catch (e) {
     n(e);
   }
@@ -652,6 +680,13 @@ export async function applicationAction(
     if (!item)
       throw new AppError(404, "Application not found", "APPLICATION_NOT_FOUND");
     const action = String(r.params.action);
+    if (action === "reject" && item.placement?.confirmed) {
+      throw new AppError(
+        409,
+        "Placement is confirmed and must be unconfirmed before rejection.",
+        "PLACEMENT_CONFIRMED",
+      );
+    }
     const transitions: any = {
       review: {
         from: ["applied"],
@@ -788,6 +823,49 @@ export async function confirmPlacement(
         applicationId: item._id.toString(),
       });
     }
+  } catch (e) {
+    n(e);
+  }
+}
+export async function unconfirmPlacement(
+  r: AuthRequest,
+  s: Response,
+  n: NextFunction,
+) {
+  try {
+    assertId(r.params.id);
+    const item = await Application.findOneAndUpdate(
+      { _id: r.params.id, "placement.confirmed": true },
+      {
+        $set: { "placement.confirmed": false },
+        $unset: {
+          "placement.startDate": 1,
+          "placement.endDate": 1,
+          "placement.confirmedAt": 1,
+          "placement.note": 1,
+        },
+      },
+      { new: true, runValidators: true },
+    );
+    if (!item) {
+      const existing = await Application.findById(r.params.id).select("placement");
+      if (!existing)
+        throw new AppError(404, "Application not found", "APPLICATION_NOT_FOUND");
+      throw new AppError(
+        409,
+        "Placement is not confirmed.",
+        "PLACEMENT_NOT_CONFIRMED",
+      );
+    }
+    invalidateAdminMetrics();
+    await createAuditLog(
+      "PLACEMENT_UNCONFIRMED",
+      actor(r),
+      "Application",
+      item._id,
+      r.body,
+    );
+    s.json({ success: true, data: item });
   } catch (e) {
     n(e);
   }
