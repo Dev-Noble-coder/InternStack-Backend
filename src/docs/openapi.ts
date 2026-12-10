@@ -101,7 +101,7 @@ const schemas: Record<string, OpenApiRecord> = {
       internshipType: { enum: ["SIWES", "Industrial Training", "General Internship", "School Internship", "Other", null] },
       internshipStartPeriod: { ...dateTime, nullable: true }, internshipEndPeriod: { ...dateTime, nullable: true },
       preferredLocations: arrayOf({ type: "string" }), skills: arrayOf({ type: "string" }),
-      cv: { type: ["object", "null"], additionalProperties: true }, profilePictureUrl: { type: ["string", "null"] },
+      cv: { type: ["object", "null"], properties: { url: { type: "string", format: "uri" }, filename: { type: "string" }, uploadedAt: { ...dateTime, nullable: true } }, additionalProperties: false }, profilePictureUrl: { type: ["string", "null"] },
       completionPercentage: { type: "number" }, isReadyToApply: { type: "boolean" }, createdAt: dateTime, updatedAt: dateTime,
     },
   },
@@ -170,6 +170,7 @@ const schemas: Record<string, OpenApiRecord> = {
   ResetRequest: { type: "object", additionalProperties: false, required: ["email", "code", "password"], properties: { email: { type: "string", format: "email" }, code: { type: "string", pattern: "^\\d{6}$" }, password: { type: "string", minLength: 8, maxLength: 128 } } },
   AcceptInvitationRequest: { type: "object", additionalProperties: false, required: ["token", "firstName", "lastName", "password", "confirmPassword"], properties: { token: { type: "string", minLength: 1 }, firstName: { type: "string", minLength: 1, maxLength: 80 }, lastName: { type: "string", minLength: 1, maxLength: 80 }, password: { type: "string", minLength: 8, maxLength: 128 }, confirmPassword: { type: "string", minLength: 8 } } },
   ApplicationRequest: { type: "object", additionalProperties: false, required: ["listingId"], properties: { listingId: { type: "string", minLength: 1 } } },
+  UnconfirmPlacementRequest: { type: "object", additionalProperties: false, required: ["reason"], properties: { reason: { type: "string", minLength: 1, maxLength: 500 } } },
   StudentProfileRequest: { type: "object", additionalProperties: false, properties: { phone: { type: "string" }, bio: { type: "string" }, address: { type: "string" }, institution: { type: "string", maxLength: 200 }, institutionId: id, matricNumber: { type: "string" }, faculty: { type: "string" }, department: { type: "string" }, level: { enum: ["100L", "200L", "300L", "400L", "500L", "HND1", "HND2", "Other"] }, internshipType: { enum: ["SIWES", "Industrial Training", "General Internship", "School Internship", "Other"] }, internshipStartPeriod: dateTime, internshipEndPeriod: dateTime, preferredLocations: arrayOf({ type: "string" }), skills: arrayOf({ type: "string" }), profilePictureUrl: { type: "string" } } },
   InstitutionProposalRequest: { type: "object", additionalProperties: false, required: ["institution"], properties: { institution: { type: "string", minLength: 1, maxLength: 200 } } },
   InstitutionProposalApproveRequest: { type: "object", additionalProperties: false, properties: { institutionId: id, name: { type: "string", minLength: 2, maxLength: 200 }, shortName: { type: "string", maxLength: 80 }, aliases: arrayOf({ type: "string", minLength: 1, maxLength: 200 }), type: { enum: ["university", "polytechnic", "college_of_education"] } } },
@@ -222,6 +223,8 @@ const responseSchemas: Record<string, OpenApiRecord> = {
   "GET /api/listings/:id": envelope(ref("Listing")),
   "POST /api/applications": envelope(ref("Application")),
   "GET /api/student/profile": envelope(ref("StudentProfile")),
+  "POST /api/student/profile/cv": envelope(ref("StudentProfile")),
+  "DELETE /api/student/profile/cv": envelope(ref("StudentProfile")),
   "PUT /api/student/profile": envelope(ref("StudentProfile")),
   "GET /api/student/institutions": envelope(arrayOf(ref("Institution"))),
   "POST /api/student/institutions/proposals": envelope({ type: "object", properties: { institution: { oneOf: [ref("Institution"), { type: "null" }] }, proposal: { oneOf: [ref("InstitutionProposal"), { type: "null" }] } } }),
@@ -293,6 +296,7 @@ const requestSchemas: Record<string, string> = {
   "POST /api/applications": "ApplicationRequest", "PUT /api/student/profile": "StudentProfileRequest", "POST /api/student/institutions/proposals": "InstitutionProposalRequest", "POST /api/submissions": "SubmissionRequest", "POST /api/student/submissions": "SubmissionRequest",
   "PATCH /api/admin/institution-proposals/:id/approve": "InstitutionProposalApproveRequest", "PATCH /api/admin/institution-proposals/:id/merge": "InstitutionProposalMergeRequest", "POST /api/admin/students/:id/flag": "FlagRequest", "POST /api/admin/companies": "CompanyCreateRequest", "PUT /api/admin/companies/:id": "CompanyUpdateRequest", "POST /api/admin/listings": "ListingCreateRequest", "PUT /api/admin/listings/:id": "ListingUpdateRequest", "PATCH /api/admin/listings/:id/category": "ListingCategoryRequest", "PATCH /api/admin/listings/:id/close": "CloseReasonRequest", "PATCH /api/admin/listings/:id/expire": "CloseReasonRequest", "PATCH /api/admin/submissions/:id/approve": "ApproveSubmissionRequest", "PATCH /api/admin/submissions/:id/reject": "ActionRequest", "PATCH /api/admin/applications/:id/confirm-placement": "PlacementRequest", "PATCH /api/admin/applications/:id/review": "ActionRequest", "PATCH /api/admin/applications/:id/accept": "ActionRequest", "PATCH /api/admin/applications/:id/reject": "ActionRequest", "POST /api/admin/categories": "CategoryCreateRequest", "PATCH /api/admin/categories/:key": "CategoryUpdateRequest", "POST /api/admin/invitations": "InvitationRequest",
   "PATCH /api/admin/users/:id/suspend": "ReasonRequest",
+  "PATCH /api/admin/applications/:id/unconfirm-placement": "UnconfirmPlacementRequest",
 };
 schemas.ReasonRequest = { type: "object", additionalProperties: false, required: ["reason"], properties: { reason: { type: "string", minLength: 1 } } };
 
@@ -310,7 +314,7 @@ const queryParameters: Record<string, OpenApiRecord[]> = {
   "/api/admin/companies": [...pageParams(), { name: "search", in: "query", schema: { type: "string" } }, { name: "state", in: "query", schema: { type: "string" } }],
   "/api/admin/listings": [...pageParams(), { name: "status", in: "query", schema: { enum: ["published", "closed", "expired"] } }, { name: "companyId", in: "query", schema: id }, { name: "internshipType", in: "query", schema: { type: "string" } }, { name: "workMode", in: "query", schema: { type: "string" } }, { name: "location", in: "query", schema: { type: "string" } }, { name: "search", in: "query", schema: { type: "string" } }],
   "/api/admin/submissions": [...pageParams(), { name: "status", in: "query", schema: { enum: ["pending", "processing", "failed", "reviewed", "approved", "rejected"] } }],
-  "/api/admin/applications": [...pageParams(), { name: "status", in: "query", schema: { enum: ["applied", "reviewed", "accepted", "rejected", "withdrawn"] } }, { name: "listingId", in: "query", schema: id }, { name: "companyId", in: "query", schema: id }, { name: "studentId", in: "query", schema: id }, { name: "search", in: "query", schema: { type: "string" } }],
+  "/api/admin/applications": [...pageParams(), { name: "status", in: "query", schema: { enum: ["applied", "reviewed", "accepted", "rejected", "withdrawn"] } }, { name: "placed", in: "query", schema: { type: "boolean", enum: [true] }, description: "When true, require status accepted and placement.confirmed true." }, { name: "listingId", in: "query", schema: id }, { name: "companyId", in: "query", schema: id }, { name: "studentId", in: "query", schema: id }, { name: "search", in: "query", schema: { type: "string" } }],
   "/api/admin/audit-logs": [...pageParams(), { name: "action", in: "query", schema: { type: "string" } }, { name: "performedBy", in: "query", schema: id }, { name: "performedById", in: "query", schema: id }, { name: "targetType", in: "query", schema: { enum: ["Application", "User", "Listing", "Company", "Invitation", "Submission"] } }, { name: "targetId", in: "query", schema: id }, { name: "from", in: "query", schema: dateTime }, { name: "to", in: "query", schema: dateTime }],
   "/api/admin/invitations": [...pageParams(), { name: "status", in: "query", schema: { enum: ["pending", "accepted", "expired", "revoked"] } }],
   "/api/logs": [{ name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } }, { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 50 } }],
@@ -387,7 +391,23 @@ function operationFor(doc: ApiDoc): OpenApiRecord {
   if (parameters.length > 0) operation.parameters = parameters;
   const requestSchema = requestSchemas[key];
   const exampleBody = bodyExample(doc);
-  if (requestSchema || exampleBody !== undefined) operation.requestBody = { required: true, content: { "application/json": { schema: requestSchema ? ref(requestSchema) : { type: "object" }, ...(exampleBody === undefined ? {} : { example: exampleBody }) } } };
+  if (key === "POST /api/student/profile/cv") {
+    operation.requestBody = {
+      required: true,
+      content: {
+        "multipart/form-data": {
+          schema: {
+            type: "object",
+            required: ["file"],
+            properties: { file: { type: "string", format: "binary" } },
+            additionalProperties: false,
+          },
+        },
+      },
+    };
+  } else if (requestSchema || exampleBody !== undefined) {
+    operation.requestBody = { required: true, content: { "application/json": { schema: requestSchema ? ref(requestSchema) : { type: "object" }, ...(exampleBody === undefined ? {} : { example: exampleBody }) } } };
+  }
   if (doc.errors) {
     const errorsByStatus = new Map<string, NonNullable<ApiDoc["errors"]>>();
     for (const error of doc.errors) errorsByStatus.set(error.status, [...(errorsByStatus.get(error.status) ?? []), error]);

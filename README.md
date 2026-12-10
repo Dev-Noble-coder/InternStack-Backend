@@ -221,7 +221,7 @@ Admin invitations still send their separate invitation email directly from the i
 
 ## 12. Known Limitations (V1)
 
-- No file upload; Cloudinary is not integrated. CV and profile-picture URLs are stored as strings.
+- Student CV uploads use Cloudinary raw assets; profile-picture URLs remain stored as strings.
 - No WebSocket support; notifications are polling-based.
 - No payment or token system; planned for V1.5.
 - Listing auto-close when capacity is reached is not implemented.

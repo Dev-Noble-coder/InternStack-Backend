@@ -104,6 +104,7 @@ export const createAdminRouter = () => {
   );
   r.patch(
     "/applications/:id/unconfirm-placement",
+    validate(schemas.unconfirmPlacement),
     c.unconfirmPlacement,
   );
   r.patch(

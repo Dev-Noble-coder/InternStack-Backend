@@ -44,6 +44,10 @@ const schema = z.object({
   EMAIL_USER: z.string().optional(),
   EMAIL_PASSWORD: z.string().optional(),
   EMAIL_FROM: z.string().email().default("no-reply@internstack.com.ng"),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
+  CLOUDINARY_CV_FOLDER: z.string().trim().min(1).optional(),
 
   EMAIL_LOGO_URL: z.string().url().default("https://api.internstack.com.ng/logoo.png"),
   GLOBAL_RATE_LIMIT: z.coerce.number().int().positive().default(100),

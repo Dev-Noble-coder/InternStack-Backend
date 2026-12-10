@@ -591,6 +591,10 @@ export async function applications(r: Request, s: Response, n: NextFunction) {
     const f: any = {};
     for (const k of ["status", "listingId", "companyId", "studentId"])
       if (r.query[k]) f[k] = r.query[k];
+    if (r.query.placed === "true") {
+      f.status = "accepted";
+      f["placement.confirmed"] = true;
+    }
     if (r.query.search) {
       const term = new RegExp(String(r.query.search), "i");
       const matchingUsers = await User.find({
@@ -837,12 +841,12 @@ export async function unconfirmPlacement(
     const item = await Application.findOneAndUpdate(
       { _id: r.params.id, "placement.confirmed": true },
       {
-        $set: { "placement.confirmed": false },
-        $unset: {
-          "placement.startDate": 1,
-          "placement.endDate": 1,
-          "placement.confirmedAt": 1,
-          "placement.note": 1,
+        $set: {
+          "placement.confirmed": false,
+          "placement.confirmedAt": null,
+          "placement.startDate": null,
+          "placement.endDate": null,
+          "placement.note": null,
         },
       },
       { new: true, runValidators: true },

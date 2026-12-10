@@ -4,10 +4,13 @@ import { validate, schemas } from "../validation";
 import * as controller from "../controllers/studentController";
 import { studentMetrics } from "../controllers/metricsController";
 import * as institutionController from "../controllers/institutionController";
+import { receiveCv } from "../middleware/cvUpload";
 export const createStudentRouter = () => {
   const router = Router();
   router.use(authenticate, authorize("student"));
   router.get("/profile", controller.getProfile);
+  router.post("/profile/cv", receiveCv, controller.uploadCv);
+  router.delete("/profile/cv", controller.deleteCv);
   router.get("/institutions", institutionController.listInstitutions);
   router.post(
     "/institutions/proposals",

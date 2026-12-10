@@ -116,6 +116,9 @@ export const schemas = {
   application: strictObject({ listingId: z.string().min(1) }),
   notificationRead: strictObject({}),
   reason: strictObject({ reason: z.string().min(1) }),
+  unconfirmPlacement: strictObject({
+    reason: z.string().trim().min(1).max(500),
+  }),
   flag: strictObject({ issue: z.string().min(1), type: z.enum(["cv", "profile"]) }),
   invitation: strictObject({ email }),
   approveSubmission: strictObject({

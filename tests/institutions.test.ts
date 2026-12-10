@@ -25,7 +25,7 @@ describe("institution catalog foundations", () => {
   });
 
   it("resolves every waitlist value to exactly one canonical institution", () => {
-    expect(CANONICAL_INSTITUTIONS).toHaveLength(272);
+    expect(CANONICAL_INSTITUTIONS).toHaveLength(331);
     for (const value of UNIVERSITIES.filter((entry) => entry !== "Other")) {
       expect(canonicalMatches(value)).toHaveLength(1);
     }

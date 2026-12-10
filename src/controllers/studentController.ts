@@ -9,6 +9,7 @@ import {
 } from "../models";
 import { AppError, badRequest } from "../errors";
 import { calculateCompletion } from "../services/profile";
+import { deleteCvAsset, uploadCvBuffer } from "../services/fileStorage";
 import {
   createNotification,
   sendNotificationEmail,
@@ -123,6 +124,55 @@ export async function updateProfile(
     profile = (await StudentProfile.findByIdAndUpdate(profile._id, values, {
       new: true,
     }))!;
+    response.json({ success: true, data: profile });
+  } catch (e) {
+    next(e);
+  }
+}
+
+export async function uploadCv(
+  request: AuthRequest,
+  response: Response,
+  next: NextFunction,
+) {
+  try {
+    const file = request.file;
+    if (!file) {
+      throw new AppError(400, "Select a PDF file to upload.", "CV_FILE_REQUIRED");
+    }
+    const uploaded = await uploadCvBuffer(file.buffer, id(request));
+    let profile = await StudentProfile.findOne({ userId: id(request) });
+    if (!profile) profile = new StudentProfile({ userId: id(request) });
+    profile.cv = {
+      url: uploaded.url,
+      filename: file.originalname,
+      uploadedAt: new Date(),
+    };
+    Object.assign(profile, calculateCompletion(profile));
+    try {
+      await profile.save();
+    } catch (error) {
+      await deleteCvAsset(id(request)).catch(() => undefined);
+      throw error;
+    }
+    response.json({ success: true, data: profile });
+  } catch (e) {
+    next(e);
+  }
+}
+
+export async function deleteCv(
+  request: AuthRequest,
+  response: Response,
+  next: NextFunction,
+) {
+  try {
+    let profile = await StudentProfile.findOne({ userId: id(request) });
+    if (!profile) profile = new StudentProfile({ userId: id(request) });
+    if (profile.cv?.url) await deleteCvAsset(id(request));
+    profile.set("cv", undefined);
+    Object.assign(profile, calculateCompletion(profile));
+    await profile.save();
     response.json({ success: true, data: profile });
   } catch (e) {
     next(e);
